@@ -173,3 +173,18 @@
         font-size: max(16px, 1em);
     }
 }
+
+/* Toasts: auf Mobil über dem Dock (Dockhöhe + Safe Area), sonst Sonner-Standard. */
+:root {
+    --toast-bottom: 24px;
+    @media (width < 48rem) {
+        --toast-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+}
+/* Action-Button (z. B. „Rückgängig“) im Lime-Akzent; Selektor schlägt Sonners eigene Styles. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+    height: 28px;
+    background: var(--color-primary);
+    color: var(--color-bg);
+    font-weight: 700;
+}

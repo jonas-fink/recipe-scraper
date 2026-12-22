@@ -8,6 +8,7 @@ import {
 } from '../api/recipes';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Check, Globe, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import RecipeView from '../components/RecipeView';
 
 const authorName = (userId: Recipe['userId']): string =>
@@ -52,10 +53,20 @@ const CommunityDetail = () => {
         if (!recipe) return;
         setSaving(true);
         try {
-            await addCommunityRecipeToLibrary(recipe);
+            const copy = await addCommunityRecipeToLibrary(recipe);
             setSaved(true);
+            toast.success('In deiner Bibliothek gespeichert', {
+                description: recipe.title,
+                action: {
+                    label: 'Öffnen',
+                    onClick: () =>
+                        navigate(copy._id ? `/library/${copy._id}` : '/library'),
+                },
+            });
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Speichern fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         } finally {
             setSaving(false);
         }

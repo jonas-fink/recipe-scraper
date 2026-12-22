@@ -6,6 +6,7 @@ import {
     useState,
 } from 'react';
 import { useNavigate } from 'react-router';
+import { toast } from 'sonner';
 import { api, setAccessToken, tryRefresh } from '../utils/api';
 import type { AuthUser } from '../types';
 
@@ -100,7 +101,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }, [navigate]);
 
     useEffect(() => {
-        const handler = () => void logout();
+        const handler = () => {
+            toast('Sitzung abgelaufen', {
+                id: 'session-expired', // mehrere parallele 401 → ein Toast
+                description: 'Bitte melde dich neu an.',
+            });
+            void logout();
+        };
         window.addEventListener('auth:logout', handler);
         return () => window.removeEventListener('auth:logout', handler);
     }, [logout]);

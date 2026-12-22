@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { getCart, setCart } from '../api/cart';
 import type { Ingredient } from '../api/recipes';
 import { Plus, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import SortableItem from '../components/SortableItem';
 import { AISLES, AISLE_ORDER, aisleOf } from '../utils/aisles';
 import {
@@ -23,6 +24,9 @@ const Cart = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const modalRef = useRef<HTMLDialogElement>(null);
+    // Offener Rückgängig-Toast. Eigene IDs statt fester ID: dismiss + sofortiges toast() mit
+    // derselben ID würde den neuen Toast gleich wieder entfernen.
+    const undoToast = useRef<string | number | undefined>(undefined);
     const [grouped, setGrouped] = useState(() => {
         try {
             return localStorage.getItem('cartGrouped') === '1';
@@ -65,18 +69,34 @@ const Cart = () => {
         }
     };
 
-    const save = async (next: Ingredient[]) => {
+    // Optimistisch speichern; bei Fehler zurückrollen. Jede neue Änderung schließt einen offenen
+    // Rückgängig-Toast — „Rückgängig“ stellt also immer genau den Stand vor der letzten Änderung her.
+    const save = async (next: Ingredient[]): Promise<boolean> => {
         const prev = items;
+        if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
         setItems(next);
         try {
             setItems(await setCart(next));
+            return true;
         } catch (e) {
             setItems(prev);
-            setError((e as Error).message);
+            toast.error('Einkaufsliste nicht gespeichert', {
+                description: (e as Error).message,
+            });
+            return false;
         }
     };
 
-    const addItem = (e: React.SubmitEvent<HTMLFormElement>) => {
+    // Löschen ohne Rückfrage, dafür mit Rückgängig im Toast.
+    const removeWithUndo = async (next: Ingredient[], message: string) => {
+        const before = items;
+        if (!(await save(next))) return;
+        undoToast.current = toast(message, {
+            action: { label: 'Rückgängig', onClick: () => save(before) },
+        });
+    };
+
+    const addItem = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
         const data = new FormData(form);
@@ -84,7 +104,9 @@ const Cart = () => {
         const amount = String(data.get('amount')).trim();
         const unit = String(data.get('unit')).trim();
         if (!name) return;
-        save([
+        form.reset();
+        closeModal();
+        const ok = await save([
             ...items,
             {
                 name,
@@ -92,8 +114,7 @@ const Cart = () => {
                 unit: unit || null,
             },
         ]);
-        form.reset();
-        closeModal();
+        if (ok) toast.success(`${name} hinzugefügt`);
     };
 
     const openModal = () => {
@@ -118,10 +139,12 @@ const Cart = () => {
                           )
                     : undefined
             }
-            onRemove={() => {
-                if (!window.confirm('Willst du diese Zutat löschen?')) return;
-                save(items.filter((it) => it !== ing));
-            }}
+            onRemove={() =>
+                removeWithUndo(
+                    items.filter((it) => it !== ing),
+                    `${ing.name} entfernt`,
+                )
+            }
         />
     );
 
@@ -142,10 +165,9 @@ const Cart = () => {
                 </h1>
                 {items.length > 0 && (
                     <button
-                        onClick={() => {
-                            if (window.confirm('Ganze Einkaufsliste löschen?'))
-                                save([]);
-                        }}
+                        onClick={() =>
+                            removeWithUndo([], 'Einkaufsliste geleert')
+                        }
                         className="flex h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm text-text-muted hover:text-danger"
                     >
                         <Trash2 size={18} strokeWidth={1.5} aria-hidden />
