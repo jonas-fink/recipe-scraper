@@ -19,8 +19,19 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 
+// Stabile Client-IDs pro Eintrag: Namen sind nicht eindeutig (Mehl 500 g + Mehl 1 kg).
+// ponytail: an Objekt-Identität gebunden — nach jeder Server-Antwort neue IDs (Remount), reicht.
+const ids = new WeakMap<Ingredient, string>();
+const idOf = (i: Ingredient) => {
+    if (!ids.has(i)) ids.set(i, crypto.randomUUID());
+    return ids.get(i)!;
+};
+
 const Cart = () => {
     const [items, setItems] = useState<Ingredient[]>([]);
+    // Immer der aktuelle Stand — Handler aus älteren Renders sehen sonst veraltete items.
+    const itemsRef = useRef(items);
+    const saveSeq = useRef(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const modalRef = useRef<HTMLDialogElement>(null);
@@ -46,7 +57,10 @@ const Cart = () => {
 
     useEffect(() => {
         getCart()
-            .then(setItems)
+            .then((cart) => {
+                itemsRef.current = cart;
+                setItems(cart);
+            })
             .catch((e) => setError((e as Error).message))
             .finally(() => setLoading(false));
     }, []);
@@ -63,23 +77,37 @@ const Cart = () => {
         const { active, over } = event;
 
         if (over && active.id !== over.id) {
-            const oldIndex = items.findIndex((item) => item.name === active.id);
-            const newIndex = items.findIndex((item) => item.name === over.id);
-            save(arrayMove(items, oldIndex, newIndex));
+            save((cur) =>
+                arrayMove(
+                    cur,
+                    cur.findIndex((i) => idOf(i) === active.id),
+                    cur.findIndex((i) => idOf(i) === over.id),
+                ),
+            );
         }
     };
 
     // Optimistisch speichern; bei Fehler zurückrollen. Jede neue Änderung schließt einen offenen
     // Rückgängig-Toast — „Rückgängig“ stellt also immer genau den Stand vor der letzten Änderung her.
-    const save = async (next: Ingredient[]): Promise<boolean> => {
-        const prev = items;
-        if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+    // Nur die Antwort der jüngsten Speicherung übernehmen, ältere würden neuere Änderungen überschreiben.
+    const update = (next: Ingredient[]) => {
+        itemsRef.current = next;
         setItems(next);
+    };
+    const save = async (
+        change: (cur: Ingredient[]) => Ingredient[],
+    ): Promise<boolean> => {
+        const prev = itemsRef.current;
+        const next = change(prev);
+        const seq = ++saveSeq.current;
+        if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+        update(next);
         try {
-            setItems(await setCart(next));
+            const saved = await setCart(next);
+            if (seq === saveSeq.current) update(saved);
             return true;
         } catch (e) {
-            setItems(prev);
+            if (seq === saveSeq.current) update(prev);
             toast.error('Einkaufsliste nicht gespeichert', {
                 description: (e as Error).message,
             });
@@ -88,11 +116,14 @@ const Cart = () => {
     };
 
     // Löschen ohne Rückfrage, dafür mit Rückgängig im Toast.
-    const removeWithUndo = async (next: Ingredient[], message: string) => {
-        const before = items;
-        if (!(await save(next))) return;
+    const removeWithUndo = async (
+        change: (cur: Ingredient[]) => Ingredient[],
+        message: string,
+    ) => {
+        const before = itemsRef.current;
+        if (!(await save(change))) return;
         undoToast.current = toast(message, {
-            action: { label: 'Rückgängig', onClick: () => save(before) },
+            action: { label: 'Rückgängig', onClick: () => save(() => before) },
         });
     };
 
@@ -106,8 +137,8 @@ const Cart = () => {
         if (!name) return;
         form.reset();
         closeModal();
-        const ok = await save([
-            ...items,
+        const ok = await save((cur) => [
+            ...cur,
             {
                 name,
                 amount: amount ? Number(amount) : null,
@@ -127,13 +158,14 @@ const Cart = () => {
 
     const renderItem = (ing: Ingredient) => (
         <SortableItem
-            key={ing.name}
+            key={idOf(ing)}
+            id={idOf(ing)}
             {...ing}
             onAisleChange={
                 grouped
                     ? (aisle) =>
-                          save(
-                              items.map((it) =>
+                          save((cur) =>
+                              cur.map((it) =>
                                   it === ing ? { ...it, aisle } : it,
                               ),
                           )
@@ -141,7 +173,7 @@ const Cart = () => {
             }
             onRemove={() =>
                 removeWithUndo(
-                    items.filter((it) => it !== ing),
+                    (cur) => cur.filter((it) => it !== ing),
                     `${ing.name} entfernt`,
                 )
             }
@@ -166,7 +198,7 @@ const Cart = () => {
                 {items.length > 0 && (
                     <button
                         onClick={() =>
-                            removeWithUndo([], 'Einkaufsliste geleert')
+                            removeWithUndo(() => [], 'Einkaufsliste geleert')
                         }
                         className="flex h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm text-text-muted hover:text-danger"
                     >
@@ -220,7 +252,7 @@ const Cart = () => {
                 onDragEnd={handleDragEnd}
             >
                 <SortableContext
-                    items={items.map((i) => i.name)}
+                    items={items.map(idOf)}
                     strategy={verticalListSortingStrategy}
                 >
                     {items.length === 0 ? (

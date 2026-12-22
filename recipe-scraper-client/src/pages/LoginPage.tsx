@@ -1,13 +1,12 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { loginSchema, type LoginFormData } from '../schemas/authSchemas';
 import { useAuth } from '../context/AuthContext';
 import AuthField from '../components/shared/AuthField';
 
 const LoginPage = () => {
     const { login } = useAuth();
-    const navigate = useNavigate();
 
     const {
         register,
@@ -19,7 +18,6 @@ const LoginPage = () => {
     const onSubmit = async (data: LoginFormData) => {
         try {
             await login(data);
-            navigate('/');
         } catch {
             setError('root', { message: 'E-Mail oder Passwort ungültig' });
         }

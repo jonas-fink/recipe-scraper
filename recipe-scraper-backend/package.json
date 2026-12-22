@@ -2,7 +2,7 @@
     "name": "recipe-scraper-backend",
     "version": "1.0.0",
     "description": "",
-    "main": "dist/app.js",
+    "main": "dist/server.js",
     "imports": {
         "#controllers": {
             "dev": "./src/controllers/index.ts",
@@ -28,24 +28,16 @@
             "dev": "./src/config/index.ts",
             "default": "./dist/config/index.js"
         },
-        "#utils": {
-            "dev": "./src/utils/index.ts",
-            "default": "./dist/utils/index.js"
-        },
         "#services": {
             "dev": "./src/services/index.ts",
             "default": "./dist/services/index.js"
-        },
-        "#types": {
-            "dev": "./src/types/index.ts",
-            "default": "./src/types/index.js"
         }
     },
     "scripts": {
         "dev": "node --watch --conditions dev --env-file=.env src/server.ts",
         "prebuild": "rm -rf dist",
         "build": "tsc -p tsconfig.build.json",
-        "test": "node --import tsx --test \"src/**/*.test.ts\"",
+        "test": "node --conditions dev --import tsx --test \"src/**/*.test.ts\"",
         "prestart": "npm run build",
         "start": "node dist/server.js"
     },

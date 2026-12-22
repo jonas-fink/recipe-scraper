@@ -11,8 +11,11 @@ export interface MealPlanEntry {
     >;
 }
 
+// Einträge, deren Rezept gelöscht wurde (populate → null), ausblenden.
 export const getMealPlan = (from: string, to: string) =>
-    api.get<MealPlanEntry[]>(`/mealplan?from=${from}&to=${to}`);
+    api
+        .get<MealPlanEntry[]>(`/mealplan?from=${from}&to=${to}`)
+        .then((es) => es.filter((e) => e.recipeId));
 
 export const addMeal = (
     date: string,

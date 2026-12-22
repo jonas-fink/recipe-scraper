@@ -33,4 +33,12 @@ const recipeSchema = new Schema(
     { timestamps: true },
 );
 
+// Race-feste Duplikatprüfung (create/publish): die Checks im Controller liefern nur
+// die schöneren Fehlermeldungen, die Indizes garantieren es (11000 → 409).
+recipeSchema.index({ userId: 1, sourceUrl: 1 }, { unique: true });
+recipeSchema.index(
+    { sourceUrl: 1 },
+    { unique: true, partialFilterExpression: { isPublished: true } },
+);
+
 export default model('Recipe', recipeSchema);

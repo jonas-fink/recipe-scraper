@@ -1,23 +1,41 @@
-import { Suspense } from 'react';
-import { Routes, Route } from 'react-router';
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Link } from 'react-router';
 import AppLayout from './layout/AppLayout';
 import LandingPage from './pages/LandingPage';
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
 import ProtectedRoute from './components/ProtectedRoute';
-import Library from './pages/Library';
-import RecipeDetail from './pages/RecipeDetail';
-import Community from './pages/Community';
-import CommunityDetail from './pages/CommunityDetail';
-import Cart from './pages/Cart';
-import Planner from './pages/Planner';
-import CookMode from './pages/CookMode';
-import { Impressum, Datenschutz, Kontakt } from './pages/Legal';
+
+// Routen außer der Startseite lazy laden → kleinerer Initial-Chunk.
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
+const Library = lazy(() => import('./pages/Library'));
+const RecipeDetail = lazy(() => import('./pages/RecipeDetail'));
+const Community = lazy(() => import('./pages/Community'));
+const CommunityDetail = lazy(() => import('./pages/CommunityDetail'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Planner = lazy(() => import('./pages/Planner'));
+const CookMode = lazy(() => import('./pages/CookMode'));
+const Impressum = lazy(() =>
+    import('./pages/Legal').then((m) => ({ default: m.Impressum })),
+);
+const Datenschutz = lazy(() =>
+    import('./pages/Legal').then((m) => ({ default: m.Datenschutz })),
+);
+const Kontakt = lazy(() =>
+    import('./pages/Legal').then((m) => ({ default: m.Kontakt })),
+);
+
+const NotFound = () => (
+    <div className="flex flex-col gap-2 p-8 text-text-muted">
+        <p>Seite nicht gefunden.</p>
+        <Link to="/" className="text-primary underline">
+            ← Zur Startseite
+        </Link>
+    </div>
+);
 
 const App = () => {
     return (
         <Suspense fallback={null}>
-            {' '}
             <Routes>
                 <Route path="/" element={<AppLayout />}>
                     <Route index element={<LandingPage />} />
@@ -37,6 +55,7 @@ const App = () => {
                         <Route path="/cart" element={<Cart />} />
                         <Route path="/planner" element={<Planner />} />
                     </Route>
+                    <Route path="*" element={<NotFound />} />
                 </Route>
                 {/* Kochmodus: Vollbild, ohne Dock und Footer */}
                 <Route element={<ProtectedRoute />}>

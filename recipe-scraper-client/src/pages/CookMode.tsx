@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Moon, X } from 'lucide-react';
-import { listRecipes, type Recipe } from '../api/recipes';
+import { getRecipe, type Recipe } from '../api/recipes';
 import { stepIngredients } from '../utils/cook';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -16,10 +16,17 @@ const CookMode = () => {
     const [awake, setAwake] = useState(false);
 
     useEffect(() => {
-        listRecipes()
-            .then((rs) => setRecipe(rs.find((r) => r._id === id) ?? null))
-            .catch((e) => setError((e as Error).message))
-            .finally(() => setLoading(false));
+        const ctrl = new AbortController();
+        getRecipe(id!, ctrl.signal)
+            .then(setRecipe)
+            .catch((e) => {
+                if (ctrl.signal.aborted) return;
+                setRecipe(null); // 404 → „nicht gefunden“-Ansicht
+                if ((e as Error).message !== 'Recipe not found')
+                    setError((e as Error).message);
+            })
+            .finally(() => !ctrl.signal.aborted && setLoading(false));
+        return () => ctrl.abort();
     }, [id]);
 
     // Screen Wake Lock: nicht überall verfügbar (z. B. ältere Safari) → still weglassen.

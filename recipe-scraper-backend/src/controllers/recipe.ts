@@ -49,6 +49,32 @@ export const list: RequestHandler = async (req, res) => {
     res.json({ data: recipes });
 };
 
+/** GET /api/v1/recipes/:id — eigenes Rezept. */
+export const getOne: RequestHandler = async (req, res) => {
+    const recipe = await Recipe.findOne({
+        _id: req.params.id,
+        userId: req.userId,
+    });
+    if (!recipe) {
+        res.status(404).json({ message: 'Recipe not found' });
+        return;
+    }
+    res.json({ data: recipe });
+};
+
+/** GET /api/v1/recipes/community/:id — ein veröffentlichtes Rezept. */
+export const communityOne: RequestHandler = async (req, res) => {
+    const recipe = await Recipe.findOne({
+        _id: req.params.id,
+        isPublished: true,
+    }).populate('userId', 'name');
+    if (!recipe) {
+        res.status(404).json({ message: 'Recipe not found' });
+        return;
+    }
+    res.json({ data: recipe });
+};
+
 /** PATCH /api/v1/recipes/:id — eigene Rezept-Metadaten aktualisieren. */
 export const update: RequestHandler = async (req, res) => {
     // Prevent publishing a recipe the community already has (same source).
@@ -163,7 +189,9 @@ export const community: RequestHandler = async (_req, res) => {
     }
     const recipes = await Recipe.find({ isPublished: true })
         .populate('userId', 'name')
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: -1 })
+        // ponytail: feste Obergrenze statt Pagination; Cursor-Pagination, wenn die Community wächst.
+        .limit(200);
     communityCache = { data: recipes, expires: Date.now() + COMMUNITY_TTL_MS };
     res.json({ data: recipes });
 };

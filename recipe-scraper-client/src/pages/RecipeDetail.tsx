@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import { RecipePreview } from '../components/RecipePreview';
 import RecipeView from '../components/RecipeView';
 import {
-    listRecipes,
+    getRecipe,
     listCommunity,
     updateRecipe,
     deleteRecipe,
@@ -45,14 +45,21 @@ const RecipeDetail = () => {
     const [communityUrls, setCommunityUrls] = useState<Set<string>>(new Set());
 
     useEffect(() => {
-        listRecipes()
-            .then((rs) => setRecipe(rs.find((r) => r._id === id) ?? null))
-            .catch((e) => setError((e as Error).message))
-            .finally(() => setLoading(false));
+        const ctrl = new AbortController();
+        getRecipe(id!, ctrl.signal)
+            .then(setRecipe)
+            .catch((e) => {
+                if (ctrl.signal.aborted) return;
+                setRecipe(null); // 404 → „nicht gefunden“-Ansicht
+                if ((e as Error).message !== 'Recipe not found')
+                    setError((e as Error).message);
+            })
+            .finally(() => !ctrl.signal.aborted && setLoading(false));
         // Quell-URLs, die schon in der Community sind — verhindert doppeltes Veröffentlichen.
         listCommunity()
             .then((rs) => setCommunityUrls(new Set(rs.map((r) => r.sourceUrl))))
             .catch(() => {});
+        return () => ctrl.abort();
     }, [id]);
 
     const save = async () => {
@@ -143,6 +150,7 @@ const RecipeDetail = () => {
 
     const onImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
+        e.target.value = ''; // dieselbe Datei erneut wählbar
         if (!file || !recipe?._id) return;
         setUploading(true);
         try {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-    listCommunity,
+    getCommunityRecipe,
     listRecipes,
     addCommunityRecipeToLibrary,
     type Recipe,
@@ -25,12 +25,18 @@ const CommunityDetail = () => {
     const [saved, setSaved] = useState(false);
     const [alreadyInLibrary, setAlreadyInLibrary] = useState(false);
 
-    //reuse listCommunity() instead of a GET /:id route — mirrors RecipeDetail
     useEffect(() => {
-        listCommunity()
-            .then((rs) => setRecipe(rs.find((r) => r._id === id) ?? null))
-            .catch((e) => setError((e as Error).message))
-            .finally(() => setLoading(false));
+        const ctrl = new AbortController();
+        getCommunityRecipe(id!, ctrl.signal)
+            .then(setRecipe)
+            .catch((e) => {
+                if (ctrl.signal.aborted) return;
+                setRecipe(null); // 404 → „nicht gefunden“-Ansicht
+                if ((e as Error).message !== 'Recipe not found')
+                    setError((e as Error).message);
+            })
+            .finally(() => !ctrl.signal.aborted && setLoading(false));
+        return () => ctrl.abort();
     }, [id]);
 
     // Flag if the logged-in user already has this recipe (by source) in their library.

@@ -6,7 +6,7 @@ export const authRateLimiter = rateLimit({
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: {
-        message: ' Zu viele Versuche - bitte in 15 Minuten erneut versuchen',
+        message: 'Zu viele Versuche - bitte in 15 Minuten erneut versuchen',
     },
 });
 
