@@ -50,6 +50,7 @@ const Planner = () => {
     const [addDate, setAddDate] = useState('');
     const [pickerKey, setPickerKey] = useState(0); // neu mounten = Suche zurücksetzen
     const [error, setError] = useState('');
+    const [loadedRange, setLoadedRange] = useState(''); // Zeitraum der aktuellen entries
     const modalRef = useRef<HTMLDialogElement>(null);
     const navigate = useNavigate();
 
@@ -82,8 +83,11 @@ const Planner = () => {
     useEffect(() => {
         getMealPlan(from, to)
             .then(setEntries)
-            .catch((e) => setError((e as Error).message));
+            .catch((e) => setError((e as Error).message))
+            .finally(() => setLoadedRange(`${from}|${to}`));
     }, [from, to]);
+    // Beim Blättern bis zur Antwort Platzhalter statt „Rezept einplanen“ bzw. alter Einträge
+    const planLoading = loadedRange !== `${from}|${to}`;
 
     useEffect(() => {
         listRecipes()
@@ -278,7 +282,13 @@ const Planner = () => {
                                     )}
                                 </span>
                                 <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                    {meals.length === 0 && (
+                                    {planLoading && (
+                                        <div
+                                            aria-hidden
+                                            className="h-11 animate-pulse rounded-md bg-elevated"
+                                        />
+                                    )}
+                                    {!planLoading && meals.length === 0 && (
                                         <button
                                             onClick={() => openAdd(date)}
                                             className="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-dashed border-border-strong text-sm text-text-muted hover:border-primary hover:text-text"
@@ -287,7 +297,8 @@ const Planner = () => {
                                             Rezept einplanen
                                         </button>
                                     )}
-                                    {meals.map((m) => {
+                                    {!planLoading &&
+                                        meals.map((m) => {
                                         const portions =
                                             m.servings ?? m.recipeId.servings ?? 1;
                                         return (
@@ -389,7 +400,14 @@ const Planner = () => {
                                 >
                                     {d.getDate()}
                                 </span>
-                                {meals.map((m) => (
+                                {planLoading && (
+                                    <span
+                                        aria-hidden
+                                        className="h-3.5 w-3/4 animate-pulse rounded-xs bg-elevated"
+                                    />
+                                )}
+                                {!planLoading &&
+                                    meals.map((m) => (
                                     <span
                                         key={m._id}
                                         className="truncate rounded-xs bg-border px-1 py-0.5 text-[10px] leading-tight md:text-xs"
@@ -403,7 +421,7 @@ const Planner = () => {
                 </div>
             )}
 
-            {inScope.length > 0 && (
+            {!planLoading && inScope.length > 0 && (
                 <button
                     onClick={toCart}
                     className="mt-2 flex h-12 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary font-bold text-bg hover:bg-primary-soft md:self-start md:px-6"

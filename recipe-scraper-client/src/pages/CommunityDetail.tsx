@@ -12,6 +12,7 @@ import { ArrowLeft, Check, Globe, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import RecipeView from '../components/RecipeView';
 import BrandGlyph from '../components/shared/BrandGlyph';
+import { RecipeSkeleton } from '../components/Skeletons';
 
 const authorName = (userId: Recipe['userId']): string =>
     typeof userId === 'object' && userId?.name ? userId.name : 'Unbekannt';
@@ -80,7 +81,7 @@ const CommunityDetail = () => {
         }
     };
 
-    if (loading) return <p className="p-8 text-text-muted">Lädt…</p>;
+    if (loading) return <RecipeSkeleton actions={1} />;
     if (!recipe)
         return (
             <div className="flex flex-col gap-2 p-8 text-text-muted">
