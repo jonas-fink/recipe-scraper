@@ -264,7 +264,7 @@ const RecipeDetail = () => {
             {planning && (
                 <form
                     onSubmit={plan}
-                    className="flex items-end gap-2 rounded-lg border border-border bg-surface p-3"
+                    className="enter-drop flex items-end gap-2 rounded-lg border border-border bg-surface p-3"
                 >
                     <label className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="label-mono">Datum</span>

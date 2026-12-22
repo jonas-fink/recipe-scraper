@@ -105,12 +105,15 @@ const LandingPage = () => {
             )}
 
             {recipe && (
-                <RecipePreview
-                    recipe={recipe}
-                    saving={saving}
-                    onChange={setRecipe}
-                    onSave={handleSave}
-                />
+                // Ergebnis nach der Wartezeit sanft einblenden statt hart aufpoppen.
+                <div className="enter-rise flex w-full justify-center">
+                    <RecipePreview
+                        recipe={recipe}
+                        saving={saving}
+                        onChange={setRecipe}
+                        onSave={handleSave}
+                    />
+                </div>
             )}
         </div>
     );
