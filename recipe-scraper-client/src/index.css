@@ -139,18 +139,40 @@
     }
 }
 
-/* Aufklappendes Panel (Link-Feld im Header): kurz von oben einblenden. */
-@utility enter-down {
+/* Link-Feld im Header: wächst per clip-path aus dem Rezept-Button nach links heraus.
+   Transitions statt Keyframes → schnelles Auf/Zu kehrt mittendrin um. Zu ist kürzer als auf. */
+@utility paste-pop {
+    clip-path: inset(0 0 0 100% round var(--radius-md));
+    opacity: 0;
     transition:
-        opacity 200ms var(--ease-out),
-        translate 200ms var(--ease-out);
-    @starting-style {
-        opacity: 0;
-        translate: 0 -6px;
+        clip-path 180ms var(--ease-out),
+        opacity 120ms ease;
+    &[data-open='true'] {
+        clip-path: inset(0 round var(--radius-md));
+        opacity: 1;
+        transition-duration: 260ms, 120ms;
     }
+    /* Inhalt folgt leicht versetzt, damit es nicht wie ein starrer Block wirkt. */
+    & > * {
+        opacity: 0;
+        translate: 8px 0;
+        transition:
+            opacity 120ms ease,
+            translate 200ms var(--ease-out);
+    }
+    &[data-open='true'] > * {
+        opacity: 1;
+        translate: 0 0;
+        transition-delay: 60ms;
+    }
+    /* Weniger Bewegung: nur überblenden. */
     @media (prefers-reduced-motion: reduce) {
-        translate: none;
-        @starting-style {
+        &,
+        &[data-open='true'] {
+            clip-path: none;
+        }
+        & > *,
+        &[data-open='true'] > * {
             translate: none;
         }
     }
