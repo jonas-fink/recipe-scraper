@@ -1,7 +1,9 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { recipeSchema, CATEGORIES, type Recipe } from '#schemas';
 
-const MODEL = 'gemini-2.5-flash';
+// Erstes Modell bevorzugt; bei Überlast (503) nächstes. gemini-2.5-flash ist seit 01.12.2026
+// abgekündigt und wird von Google ohnehin auf 3.5-flash-lite umgeleitet.
+const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 
 // Gemini-responseSchema: parallel zum Zod-recipeSchema gehalten (siehe KONVENTIONEN.md).
 // Die Zod-Validierung unten bleibt die maßgebliche Quelle der Wahrheit.
@@ -71,22 +73,30 @@ const isQuotaError = (err: unknown): boolean => {
     return s.includes('429') || s.includes('RESOURCE_EXHAUSTED');
 };
 
+const isOverloaded = (err: unknown): boolean => {
+    const s = String(err);
+    return s.includes('503') || s.includes('UNAVAILABLE');
+};
+
 export const parseRecipe = async (text: string): Promise<Recipe> => {
     let raw: string | undefined;
     let lastErr: unknown;
-    for (const client of getClients()) {
-        try {
-            const res = await client.models.generateContent({
-                model: MODEL,
-                contents: PROMPT + text,
-                config: { responseMimeType: 'application/json', responseSchema },
-            });
-            raw = res.text;
-            break;
-        } catch (err) {
-            lastErr = err;
-            if (isQuotaError(err)) continue; // nächster Key
-            break; // echter Fehler -> nicht weiter probieren
+    models: for (const model of MODELS) {
+        for (const client of getClients()) {
+            try {
+                const res = await client.models.generateContent({
+                    model,
+                    contents: PROMPT + text,
+                    config: { responseMimeType: 'application/json', responseSchema },
+                });
+                raw = res.text;
+                break models;
+            } catch (err) {
+                lastErr = err;
+                if (isQuotaError(err)) continue; // nächster Key
+                if (isOverloaded(err)) continue models; // nächstes Modell
+                break models; // echter Fehler -> nicht weiter probieren
+            }
         }
     }
 

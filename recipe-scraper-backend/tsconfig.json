@@ -21,11 +21,7 @@
         "noEmit": false,
         "rootDir": "./src",
         "outDir": "./dist",
-        "baseUrl": "./src",
-        "paths": {
-            "#*": ["*"]
-        },
-        "ignoreDeprecations": "6.0"
+        "customConditions": ["dev"]
     },
     "include": ["src"],
     "exclude": ["node_modules"]
