@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { ArrowLeft, ArrowRight, ChefHat, Sun, X } from 'lucide-react';
 import { getRecipe, type Recipe } from '../api/recipes';
 import { stepIngredients } from '../utils/cook';
+import { CookSkeleton } from '../components/Skeletons';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -172,7 +173,7 @@ const CookMode = () => {
     }, []);
 
     const back = `/library/${id}`;
-    if (loading) return <p className="p-8 text-text-muted">Lädt…</p>;
+    if (loading) return <CookSkeleton />;
     if (!recipe || recipe.instructions.length === 0)
         return (
             <div className="flex flex-col gap-2 p-8 text-text-muted">

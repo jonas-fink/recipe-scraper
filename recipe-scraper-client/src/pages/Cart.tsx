@@ -18,6 +18,7 @@ import {
     SortableContext,
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
+import { CartSkeleton } from '../components/Skeletons';
 
 // Stabile Client-IDs pro Eintrag: Namen sind nicht eindeutig (Mehl 500 g + Mehl 1 kg).
 // ponytail: an Objekt-Identität gebunden — nach jeder Server-Antwort neue IDs (Remount), reicht.
@@ -180,7 +181,7 @@ const Cart = () => {
         />
     );
 
-    if (loading) return <p className="p-8 text-text-muted">Lädt…</p>;
+    if (loading) return <CartSkeleton />;
 
     const field =
         'h-12 rounded-md border border-border-strong bg-bg px-3 text-text outline-none placeholder:text-text-subtle focus:border-primary';

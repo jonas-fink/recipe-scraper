@@ -29,6 +29,7 @@ import {
 } from '../api/recipes';
 import { addToCart } from '../api/cart';
 import { addMeal } from '../api/mealPlan';
+import { RecipeSkeleton } from '../components/Skeletons';
 
 const iconButton =
     'flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-surface';
@@ -166,7 +167,7 @@ const RecipeDetail = () => {
         }
     };
 
-    if (loading) return <p className="p-8 text-text-muted">Lädt…</p>;
+    if (loading) return <RecipeSkeleton />;
     if (!recipe)
         return (
             <div className="flex flex-col gap-2 p-8 text-text-muted">
