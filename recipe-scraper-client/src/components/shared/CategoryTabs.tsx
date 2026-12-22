@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { FOOD_CATEGORIES } from '../../api/recipes';
+import { categoryLabel, FOOD_CATEGORIES } from '../../api/recipes';
 
 type CategoryTabsProps = {
     value: string; // '' = alle
@@ -51,7 +51,7 @@ const CategoryTabs = ({ value, onChange }: CategoryTabsProps) => {
                             : 'text-text-muted hover:text-text'
                     }`}
                 >
-                    {c || 'Alle'}
+                    {c ? categoryLabel(c) : 'Alle'}
                 </button>
             ))}
             <span

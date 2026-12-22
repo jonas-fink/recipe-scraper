@@ -1,10 +1,12 @@
-# Recipe Scraper (Reciply)
+# Redukt
 
 Turn a social-media cooking video — or any recipe website — into a clean, structured, editable recipe you own, plan your week with it, shop for it, and cook it step by step.
 
 Paste an Instagram, TikTok, Facebook or YouTube link (or a site like Chefkoch) → the app pulls the caption / recipe data, has an LLM parse it into `{ title, ingredients[], steps[] }`, and hands you an **editable preview**. Nothing is saved until you confirm, so the database never fills with AI guesses. Saved recipes live in your library, can be favorited, given a photo, planned into your week, sent to an aisle-sorted shopping list, cooked in a full-screen cook mode, and published to a public community feed.
 
-![Reciply landing page](docs/screenshots/desktop-landing.png)
+![Redukt landing page](docs/screenshots/desktop-landing.png)
+
+> Brand & design system guidelines: see [BRAND.md](BRAND.md) (Nachtküche dark design system, logo assets, DACH voice).
 
 ---
 
@@ -12,7 +14,7 @@ Paste an Instagram, TikTok, Facebook or YouTube link (or a site like Chefkoch) �
 
 ### 1. Paste a link, get a recipe
 
-One input, four sources: **Instagram, TikTok, Facebook, YouTube** (caption via yt-dlp) and **any recipe website** (schema.org JSON-LD). Gemini turns the text into a structured recipe with ingredients, steps, category, cook time and servings. The result is an **editable draft** — fix amounts, add or remove rows, then save. Once logged in, the extract field hides behind the **Rezept** button in the top nav so it doesn't eat screen space. On Android the installed PWA shows up in the **share sheet**, so you can share a reel straight into Reciply.
+One input, four sources: **Instagram, TikTok, Facebook, YouTube** (caption via yt-dlp) and **any recipe website** (schema.org JSON-LD). Gemini turns the text into a structured recipe with ingredients, steps, category, cook time and servings. The result is an **editable draft** — fix amounts, add or remove rows, then save. Once logged in, the extract field hides behind the **Rezept** button in the top nav so it doesn't eat screen space. On Android the installed PWA shows up in the **share sheet**, so you can share a reel straight into Redukt.
 
 | Editable preview after extraction                                        | Extract from anywhere via the nav                                         |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------- |

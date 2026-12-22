@@ -3,11 +3,13 @@ import { Link } from 'react-router';
 import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+    categoryLabel,
     listRecipes,
     updateRecipe,
     type Recipe,
     type RecipePatch,
 } from '../api/recipes';
+import BrandGlyph from '../components/shared/BrandGlyph';
 import CategoryTabs from '../components/shared/CategoryTabs';
 import SearchBar from '../components/shared/SearchBar';
 import { ListSkeleton } from '../components/Skeletons';
@@ -45,7 +47,8 @@ const Library = () => {
             (activeFilter === '' || r.category === activeFilter) &&
             (q === '' ||
                 r.title.toLowerCase().includes(q) ||
-                (r.category ?? '').toLowerCase().includes(q)),
+                (r.category ?? '').toLowerCase().includes(q) ||
+                categoryLabel(r.category).toLowerCase().includes(q)),
     );
 
     return (
@@ -109,7 +112,9 @@ const Library = () => {
                                         className="size-16 shrink-0 rounded-md object-cover"
                                     />
                                 ) : (
-                                    <span className="size-16 shrink-0 rounded-md bg-elevated" />
+                                    <span className="flex size-16 shrink-0 items-center justify-center rounded-md bg-elevated text-text-subtle/30">
+                                        <BrandGlyph className="size-7" />
+                                    </span>
                                 )}
                                 <span className="flex min-w-0 flex-col gap-1">
                                     <span className="truncate font-medium group-hover:text-primary">
@@ -117,7 +122,7 @@ const Library = () => {
                                     </span>
                                     <span className="label-mono truncate">
                                         {[
-                                            r.category,
+                                            categoryLabel(r.category),
                                             r.cookTimeMinutes != null &&
                                                 `${r.cookTimeMinutes} min`,
                                         ]

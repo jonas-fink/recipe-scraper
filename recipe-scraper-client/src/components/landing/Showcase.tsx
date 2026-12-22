@@ -14,6 +14,7 @@ import {
     Sun,
     Users,
 } from 'lucide-react';
+import BrandGlyph from '../shared/BrandGlyph';
 
 // Logged-out-Startseite unterhalb des Heros: „So funktioniert's“, Feature-Bento, Abschluss-CTA.
 // Alle Mockups sind reines HTML/CSS im App-Look; Animationen in index.css (landing-*).
@@ -70,10 +71,10 @@ const caption = [
 ];
 
 const library = [
-    { t: 'Pasta al Pomodoro', c: 'Dinner', e: '🍝', fav: true },
-    { t: 'Overnight Oats', c: 'Breakfast', e: '🥣' },
-    { t: 'Shakshuka', c: 'Lunch', e: '🍳', fav: true },
-    { t: 'Zitronen-Tarte', c: 'Dessert', e: '🍋' },
+    { t: 'Pasta al Pomodoro', meta: 'Abendessen · 25 min', fav: true },
+    { t: 'Overnight Oats', meta: 'Frühstück · 10 min' },
+    { t: 'Shakshuka', meta: 'Mittag · 20 min', fav: true },
+    { t: 'Zitronen-Tarte', meta: 'Dessert · 45 min' },
 ];
 
 const week = [
@@ -150,19 +151,24 @@ const Showcase = () => (
             </div>
             <ul className="grid gap-4 md:grid-cols-6">
                 <Feature Icon={BookOpen} title="Deine Bibliothek" text="Alle Rezepte mit Bild, Kategorie und Favoriten – durchsuchbar statt in 40 gespeicherten Reels verstreut." className="md:col-span-3">
-                    <div className="grid grid-cols-2 gap-2">
+                    <ul className="flex flex-col">
                         {library.map((r) => (
-                            <div key={r.t} className="relative flex h-24 flex-col justify-end rounded-md border border-border bg-elevated p-2.5">
+                            <li key={r.t} className="flex items-center gap-3 border-b border-border py-2 last:border-0">
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-elevated text-text-subtle/30">
+                                    <BrandGlyph className="size-5" />
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span className="truncate text-sm font-medium">{r.t}</span>
+                                    <span className="label-mono truncate">{r.meta}</span>
+                                </span>
                                 <Star
-                                    size={14}
-                                    className={`absolute top-2 right-2 ${r.fav ? 'fill-primary text-primary' : 'text-text-subtle'}`}
+                                    size={15}
+                                    strokeWidth={1.5}
+                                    className={`shrink-0 ${r.fav ? 'fill-primary text-primary' : 'text-text-subtle'}`}
                                 />
-                                <span className="absolute top-2 left-2.5 text-2xl">{r.e}</span>
-                                <span className="font-mono text-[10px] text-text-muted uppercase">{r.c}</span>
-                                <span className="truncate text-sm font-bold">{r.t}</span>
-                            </div>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
                 </Feature>
 
                 <Feature Icon={CalendarDays} title="Wochenplan" text="Rezepte auf Tage ziehen, Portionen anpassen – und mit einem Klick alles auf die Einkaufsliste." className="md:col-span-3">
@@ -201,7 +207,7 @@ const Showcase = () => (
                                             className="landing-check flex items-center gap-2"
                                             style={{ '--i': a * 3 + i } as CSSProperties}
                                         >
-                                            <span className="landing-box flex size-4 items-center justify-center rounded-[4px] border border-border-strong">
+                                            <span className="landing-box flex size-4 items-center justify-center rounded-xs border border-border-strong">
                                                 <Check size={11} strokeWidth={3} />
                                             </span>
                                             <span className="w-12 font-mono text-xs text-text-muted">{amt}</span>
@@ -241,12 +247,17 @@ const Showcase = () => (
 
                 <Feature Icon={Users} title="Community" text="Entdecke, was andere kochen, und übernimm Rezepte als eigene Kopie in deine Bibliothek." className="md:col-span-2">
                     <div className="flex flex-col gap-2">
-                        {[['Thai Green Curry', '🍛'], ['Kürbis-Risotto', '🎃']].map(([t, e], i) => (
+                        {[['Thai Green Curry', 'Abendessen · von Lea'], ['Kürbis-Risotto', 'Vegetarisch · von Jan']].map(([t, meta], i) => (
                             <div key={t} className="flex items-center gap-3 rounded-md border border-border bg-elevated p-2">
-                                <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-border text-xl">{e}</span>
-                                <span className="min-w-0 flex-1 truncate text-sm font-bold">{t}</span>
+                                <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-bg text-text-subtle/30">
+                                    <BrandGlyph className="size-5" />
+                                </span>
+                                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                                    <span className="truncate text-sm font-bold">{t}</span>
+                                    <span className="label-mono truncate">{meta}</span>
+                                </span>
                                 <span
-                                    className={`flex h-7 items-center gap-1 rounded-sm px-2 text-xs font-bold ${
+                                    className={`flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-xs font-bold ${
                                         i === 0 ? 'bg-primary text-bg' : 'border border-border-strong text-text-muted'
                                     }`}
                                 >
@@ -261,11 +272,11 @@ const Showcase = () => (
                 <Feature
                     Icon={Share2}
                     title="Direkt aus Instagram & Co. teilen"
-                    text="Reciply als App installieren und Reels über das Teilen-Menü schicken – kein Kopieren nötig."
+                    text="Redukt als App installieren und Reels über das Teilen-Menü schicken – kein Kopieren nötig."
                     className="md:col-span-6"
                 >
                     <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-text-muted">
-                        {['Reel ansehen', 'Teilen', 'Reciply', 'Rezept fertig'].map((s, i, all) => (
+                        {['Reel ansehen', 'Teilen', 'Redukt', 'Rezept fertig'].map((s, i, all) => (
                             <span key={s} className="flex items-center gap-2">
                                 <span
                                     className={`rounded-sm border px-2.5 py-1.5 ${

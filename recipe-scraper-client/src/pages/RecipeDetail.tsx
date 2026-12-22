@@ -17,6 +17,7 @@ import {
 import { toast } from 'sonner';
 import { RecipePreview } from '../components/RecipePreview';
 import RecipeView from '../components/RecipeView';
+import BrandGlyph from '../components/shared/BrandGlyph';
 import {
     getRecipe,
     listCommunity,
@@ -303,8 +304,9 @@ const RecipeDetail = () => {
                         className="max-h-80 w-full rounded-lg object-cover"
                     />
                 ) : (
-                    <div className="flex h-44 w-full items-center justify-center rounded-lg bg-elevated text-text-muted">
-                        Noch kein Bild
+                    <div className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-lg bg-elevated text-text-muted">
+                        <BrandGlyph className="size-10 text-text-subtle/30" />
+                        <span className="text-sm">Noch kein Bild</span>
                     </div>
                 )}
                 <div className="absolute right-3 bottom-3 flex gap-2">

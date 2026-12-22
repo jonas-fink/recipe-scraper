@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { listCommunity, type Recipe } from '../api/recipes';
+import { categoryLabel, listCommunity, type Recipe } from '../api/recipes';
+import BrandGlyph from '../components/shared/BrandGlyph';
 import SearchBar from '../components/shared/SearchBar';
 import CategoryTabs from '../components/shared/CategoryTabs';
 import { ListSkeleton } from '../components/Skeletons';
 
 const authorName = (userId: Recipe['userId']): string =>
-    typeof userId === 'object' && userId?.name ? userId.name : 'Anonymous';
+    typeof userId === 'object' && userId?.name ? userId.name : 'Unbekannt';
 
 const Community = () => {
     const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -28,7 +29,8 @@ const Community = () => {
             (activeFilter === '' || r.category === activeFilter) &&
             (q === '' ||
                 r.title.toLowerCase().includes(q) ||
-                (r.category ?? '').toLowerCase().includes(q)),
+                (r.category ?? '').toLowerCase().includes(q) ||
+                categoryLabel(r.category).toLowerCase().includes(q)),
     );
 
     return (
@@ -65,13 +67,18 @@ const Community = () => {
                                     className="aspect-4/3 w-full rounded-lg object-cover transition-[filter] duration-200 group-hover:brightness-110"
                                 />
                             ) : (
-                                <div className="aspect-4/3 w-full rounded-lg bg-elevated" />
+                                <div className="flex aspect-4/3 w-full items-center justify-center rounded-lg bg-elevated text-text-subtle/25">
+                                    <BrandGlyph className="size-10" />
+                                </div>
                             )}
                             <span className="font-medium group-hover:text-primary">
                                 {r.title}
                             </span>
                             <span className="label-mono truncate">
-                                {[r.category, `von ${authorName(r.userId)}`]
+                                {[
+                                    categoryLabel(r.category),
+                                    `von ${authorName(r.userId)}`,
+                                ]
                                     .filter(Boolean)
                                     .join(' · ')}
                             </span>

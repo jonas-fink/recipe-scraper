@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Reciply">
-  <rect width="64" height="64" rx="16" fill="#c8f25c"></rect>
-  <g transform="translate(14 14) scale(1.5)" fill="none" stroke="#0e0f0c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M4 3v7a3 3 0 0 0 3 3h0a3 3 0 0 0 3-3V3"></path>
-    <path d="M7 13v8"></path>
-    <path d="M19 3c-1.7 0-3 2-3 5s1 4 3 4v9"></path>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Redukt">
+  <rect width="64" height="64" rx="16" fill="#c8f25c"/>
+  <path fill="#0e0f0c" fill-rule="evenodd" d="M18 14h19a10.5 10.5 0 0 1 0 21H25v13.5a1.5 1.5 0 0 1-1.5 1.5H18a1.5 1.5 0 0 1-1.5-1.5v-33A1.5 1.5 0 0 1 18 14Zm7 7.2v6.6h8.7a3.3 3.3 0 0 0 0-6.6H25Z"/>
+  <path fill="#0e0f0c" d="M28 37.4h9.8L47.5 50h-9.8L28 37.4Z"/>
 </svg>

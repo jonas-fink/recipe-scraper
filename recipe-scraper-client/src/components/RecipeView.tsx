@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { Recipe } from '../api/recipes';
+import { categoryLabel, type Recipe } from '../api/recipes';
 
 // Lesansicht eines Rezepts (Bibliothek + Community): Tabs auf dem Handy, zwei Spalten ab md.
 const RecipeView = ({
@@ -15,7 +15,7 @@ const RecipeView = ({
 
     const meta = [
         byline,
-        recipe.category,
+        categoryLabel(recipe.category),
         recipe.cookTimeMinutes != null && `${recipe.cookTimeMinutes} min`,
         recipe.servings != null && `${recipe.servings} Port.`,
     ].filter(Boolean);

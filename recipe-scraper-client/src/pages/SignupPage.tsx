@@ -45,7 +45,7 @@ const SignupPage = () => {
                     label="Name"
                     type="text"
                     autoComplete="name"
-                    placeholder="Jane Doe"
+                    placeholder="Alex Beispiel"
                     registration={register('name')}
                     error={errors.name?.message}
                 />
@@ -54,7 +54,7 @@ const SignupPage = () => {
                     label="E-Mail"
                     type="email"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder="name@beispiel.de"
                     registration={register('email')}
                     error={errors.email?.message}
                 />

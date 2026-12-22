@@ -44,7 +44,7 @@ const LoginPage = () => {
                     label="E-Mail"
                     type="email"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder="name@beispiel.de"
                     registration={register('email')}
                     error={errors.email?.message}
                 />
