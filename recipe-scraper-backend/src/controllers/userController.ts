@@ -1,12 +1,10 @@
 import type { RequestHandler } from 'express';
-import { User, RefreshToken } from '#models';
+import { User, RefreshToken, Recipe, Cart, MealPlan } from '#models';
+import { deleteImageByUrl } from '#services';
 import type { UpdateUserInput } from '#schemas';
 
 export const getUsers: RequestHandler = async (_req, res) => {
-    const users = await User.find({ role: 'user' }).sort({
-        lastName: 1,
-        firstName: 1,
-    });
+    const users = await User.find({ role: 'user' }).sort({ name: 1, email: 1 });
     res.json({ data: users });
 };
 
@@ -40,6 +38,10 @@ export const updateUser: RequestHandler<
     if (password !== undefined) user.password = password;
 
     await user.save();
+    // Rolle/Passwort geändert → bestehende Sessions beenden.
+    if (role !== undefined || password !== undefined) {
+        await RefreshToken.deleteMany({ userId: user._id });
+    }
     res.json({ data: user });
 };
 
@@ -55,7 +57,20 @@ export const deleteUser: RequestHandler<{ id: string }> = async (req, res) => {
         return;
     }
 
-    await RefreshToken.deleteMany({ userId: user._id });
+    // Kaskade: Sessions, Rezepte (+ eigene Cloudinary-Bilder), Warenkorb, Wochenplan.
+    const recipes = await Recipe.find({ userId: user._id }, 'imageUrl');
+    await Promise.all([
+        RefreshToken.deleteMany({ userId: user._id }),
+        Recipe.deleteMany({ userId: user._id }),
+        Cart.deleteMany({ userId: user._id }),
+        MealPlan.deleteMany({ userId: user._id }),
+    ]);
+    // Bilder nur löschen, wenn keine Community-Kopie sie noch nutzt.
+    for (const { imageUrl } of recipes) {
+        if (imageUrl && !(await Recipe.exists({ imageUrl }))) {
+            await deleteImageByUrl(imageUrl, user.id).catch(() => {});
+        }
+    }
     await user.deleteOne();
 
     res.status(204).end();

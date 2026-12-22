@@ -14,7 +14,7 @@ const UserSchema = new Schema<IUser>(
     {
         name: { type: String },
         email: { type: String, required: true, unique: true, lowercase: true },
-        password: { type: String, required: true },
+        password: { type: String, required: true, select: false },
         role: {
             type: String,
             enum: ['user', 'admin'],
@@ -34,14 +34,14 @@ UserSchema.methods.comparePassword = function (candidate: string) {
     return bcrypt.compare(candidate, this.password);
 };
 
-UserSchema.set('toJSON', {
+const stripPassword = {
     virtuals: true,
-    transform: (_doc, ret) => {
-        const { password, ...rest } = ret as IUser & { password?: string };
+    transform: (_doc: unknown, ret: { password?: string }) => {
+        const { password, ...rest } = ret;
         return rest;
     },
-});
-
-UserSchema.set('toObject', { virtuals: true });
+};
+UserSchema.set('toJSON', stripPassword);
+UserSchema.set('toObject', stripPassword);
 
 export default mongoose.model<IUser>('User', UserSchema);

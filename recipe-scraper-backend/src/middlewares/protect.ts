@@ -22,6 +22,7 @@ const protect: RequestHandler = (req, res, next) => {
         const decoded = jwt.verify(
             token,
             process.env.JWT_ACCESS_SECRET as string,
+            { algorithms: ['HS256'] },
         ) as TokenPayload;
 
         req.userId = decoded.userId;

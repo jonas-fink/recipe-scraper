@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }>('/auth/login', { email, password });
             setAccessToken(data.accessToken);
             setUser(data.user);
-            navigate(data.user.role === 'admin' ? '/admin' : '/');
+            navigate('/');
         },
         [navigate],
     );
@@ -85,7 +85,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }>('/auth/register', { name, email, password });
             setAccessToken(data.accessToken);
             setUser(data.user);
-            navigate(data.user.role === 'admin' ? '/admin' : '/');
+            navigate('/');
         },
         [navigate],
     );

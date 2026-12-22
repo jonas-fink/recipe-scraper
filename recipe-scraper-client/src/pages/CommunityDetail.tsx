@@ -97,7 +97,7 @@ const CommunityDetail = () => {
                 >
                     <ArrowLeft size={20} strokeWidth={1.5} aria-hidden />
                 </Link>
-                {recipe.sourceUrl && (
+                {/^https?:\/\//i.test(recipe.sourceUrl ?? '') && (
                     <a
                         href={recipe.sourceUrl}
                         target="_blank"

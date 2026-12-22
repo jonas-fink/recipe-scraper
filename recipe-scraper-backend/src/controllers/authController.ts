@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcryptjs';
 import { User, RefreshToken } from '#models';
 import type {
     RegisterInput,
@@ -10,14 +11,17 @@ import type {
 } from '#schemas';
 
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DUMMY_HASH = bcrypt.hashSync('timing-dummy', 12);
 
 const signAccess = (userId: string, role: 'user' | 'admin') =>
     jwt.sign({ userId, role }, process.env.JWT_ACCESS_SECRET as string, {
+        algorithm: 'HS256',
         expiresIn: '15m',
     });
 
 const signRefresh = (userId: string) =>
     jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET as string, {
+        algorithm: 'HS256',
         expiresIn: '7d',
         jwtid: crypto.randomUUID(),
     });
@@ -67,8 +71,12 @@ export const register: RequestHandler<{}, {}, RegisterInput> = async (
 
 export const login: RequestHandler<{}, {}, LoginInput> = async (req, res) => {
     const { email, password } = req.body;
-    const user = await User.findOne({ email });
-    if (!user || !(await user.comparePassword(password))) {
+    const user = await User.findOne({ email }).select('+password');
+    // Auch ohne User bcrypt laufen lassen → kein Timing-Orakel für E-Mail-Enumeration.
+    const valid = user
+        ? await user.comparePassword(password)
+        : await bcrypt.compare(password, DUMMY_HASH);
+    if (!user || !valid) {
         res.status(401).json({ message: 'Invalid credentials' });
         return;
     }
@@ -94,10 +102,9 @@ export const refresh: RequestHandler = async (req, res) => {
 
     let payload: { userId: string };
     try {
-        payload = jwt.verify(
-            token,
-            process.env.JWT_REFRESH_SECRET as string,
-        ) as { userId: string };
+        payload = jwt.verify(token, process.env.JWT_REFRESH_SECRET as string, {
+            algorithms: ['HS256'],
+        }) as { userId: string };
     } catch {
         res.status(403).json({ message: 'Ungültiges refresh token' });
         return;
@@ -111,12 +118,9 @@ export const refresh: RequestHandler = async (req, res) => {
         return;
     }
 
-    if (stored.replacedByHash) {
-        res.status(401).json({ message: 'Token bereits rotiert' });
-        return;
-    }
-
-    if (stored.revokedAt) {
+    // Wiederverwendung eines rotierten/widerrufenen Tokens = vermutlich gestohlen
+    // → ganze Familie widerrufen.
+    if (stored.replacedByHash || stored.revokedAt) {
         await RefreshToken.updateMany(
             { family: stored.family, revokedAt: { $exists: false } },
             { $set: { revokedAt: new Date() } },
@@ -170,7 +174,7 @@ export const changeEmail: RequestHandler<{}, {}, ChangeEmailInput> = async (
     res,
 ) => {
     const { email, currentPassword } = req.body;
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select('+password');
     if (!user) {
         res.status(404).json({ message: 'User not found' });
         return;
@@ -200,7 +204,7 @@ export const changePassword: RequestHandler<
     ChangePasswordInput
 > = async (req, res) => {
     const { currentPassword, newPassword } = req.body;
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select('+password');
     if (!user) {
         res.status(404).json({ message: 'User not found' });
         return;

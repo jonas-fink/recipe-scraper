@@ -34,6 +34,8 @@ export function tryRefresh(): Promise<boolean> {
     return refreshPromise;
 }
 
+const NO_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh'];
+
 async function request<T>(
     path: string,
     options: RequestInit = {},
@@ -50,7 +52,8 @@ async function request<T>(
         },
     });
 
-    if (res.status === 401 && retry) {
+    // 401 von login/register = falsche Daten, keine abgelaufene Sitzung.
+    if (res.status === 401 && retry && !NO_REFRESH.includes(path)) {
         const refreshed = await tryRefresh();
         if (refreshed) return request<T>(path, options, false);
         window.dispatchEvent(new Event('auth:logout'));

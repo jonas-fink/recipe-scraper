@@ -1,5 +1,9 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import dns from 'node:dns';
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
 
 const execFileAsync = promisify(execFile);
 
@@ -31,24 +35,39 @@ const matchesHost = (host: string, base: string): boolean =>
 const isVideoHost = (host: string): boolean =>
     VIDEO_HOSTS.some((h) => matchesHost(host, h));
 
-// hostname-string check only, keine DNS-Auflösung (Rebinding-Bypass
-// möglich). Auf resolve-then-check gegen die Socket-IP upgraden, falls das je
-// unauthentifizierten Traffic at scale bedient.
-const isPrivateHost = (host: string): boolean => {
-    if (host === 'localhost' || host.endsWith('.local')) return true;
-    if (host === '::1' || host.startsWith('fc') || host.startsWith('fd'))
-        return true;
-    const m = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host);
-    if (!m) return false;
-    const [a, b] = [Number(m[1]), Number(m[2])];
-    return (
-        a === 127 || // loopback
-        a === 10 || // private
-        (a === 192 && b === 168) || // private
-        (a === 172 && b >= 16 && b <= 31) || // private
-        (a === 169 && b === 254) // link-local / cloud-metadata
-    );
-};
+// Private/reservierte Netze. Geprüft wird bei IP-Literalen direkt in
+// assertSafeUrl und bei Hostnamen erst nach DNS-Auflösung im lookup-Hook des
+// Sockets (safeLookup) → kein DNS-Rebinding, kein Redirect-Bypass.
+// Zwei Listen: BlockList matcht IPv4 sonst auch gegen ::ffff:0:0/96.
+const BLOCKED_V4 = new net.BlockList();
+const BLOCKED_V6 = new net.BlockList();
+for (const [a, p] of [
+    ['0.0.0.0', 8],
+    ['10.0.0.0', 8],
+    ['100.64.0.0', 10],
+    ['127.0.0.0', 8],
+    ['169.254.0.0', 16],
+    ['172.16.0.0', 12],
+    ['192.0.0.0', 24],
+    ['192.168.0.0', 16],
+    ['198.18.0.0', 15],
+    ['224.0.0.0', 3],
+] as const)
+    BLOCKED_V4.addSubnet(a, p, 'ipv4');
+for (const [a, p] of [
+    ['::', 127], // :: + ::1
+    ['::ffff:0:0', 96], // IPv4-mapped
+    ['64:ff9b::', 96], // NAT64
+    ['fc00::', 7],
+    ['fe80::', 10],
+    ['ff00::', 8],
+] as const)
+    BLOCKED_V6.addSubnet(a, p, 'ipv6');
+
+export const isBlockedIp = (ip: string): boolean =>
+    net.isIP(ip) === 6
+        ? BLOCKED_V6.check(ip, 'ipv6')
+        : BLOCKED_V4.check(ip, 'ipv4');
 
 const assertSafeUrl = (url: string): URL => {
     let parsed: URL;
@@ -60,11 +79,94 @@ const assertSafeUrl = (url: string): URL => {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
         throw fail('Nur http/https-URLs erlaubt', 400);
     }
-    if (isPrivateHost(parsed.hostname.replace(/^www\./, ''))) {
+    const host = parsed.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (
+        host === 'localhost' ||
+        host.endsWith('.localhost') ||
+        host.endsWith('.local') ||
+        (net.isIP(host) && isBlockedIp(host))
+    ) {
         throw fail('Host nicht erlaubt', 400);
     }
     return parsed;
 };
+
+const safeLookup: net.LookupFunction = (hostname, options, cb) => {
+    dns.lookup(hostname, { ...options, all: true }, (err, addrs) => {
+        if (err) return cb(err, '', 0);
+        if (addrs.length === 0 || addrs.some((a) => isBlockedIp(a.address))) {
+            return cb(
+                fail('Host nicht erlaubt', 400) as NodeJS.ErrnoException,
+                '',
+                0,
+            );
+        }
+        if (options.all) return cb(null, addrs as never);
+        cb(null, addrs[0].address, addrs[0].family);
+    });
+};
+
+const MAX_BYTES = 5_000_000;
+const MAX_REDIRECTS = 3;
+
+/** GET mit IP-Prüfung pro Socket, manuellen Redirects und Byte-Cap beim Streamen. */
+const safeGet = (
+    url: URL,
+    signal: AbortSignal,
+    hops = MAX_REDIRECTS,
+): Promise<string> =>
+    new Promise((resolve, reject) => {
+        const req = (url.protocol === 'https:' ? https : http).get(
+            url,
+            {
+                lookup: safeLookup,
+                signal,
+                headers: {
+                    // Manche Seiten blocken den Default-UA.
+                    'user-agent':
+                        'Mozilla/5.0 (compatible; RecipeScraper/1.0; +https://github.com)',
+                    accept: 'text/html',
+                },
+            },
+            (res) => {
+                const status = res.statusCode ?? 0;
+                if (status >= 300 && status < 400 && res.headers.location) {
+                    res.resume();
+                    if (hops === 0)
+                        return reject(fail('Zu viele Weiterleitungen', 502));
+                    try {
+                        const next = assertSafeUrl(
+                            new URL(res.headers.location, url).href,
+                        );
+                        resolve(safeGet(next, signal, hops - 1));
+                    } catch (e) {
+                        reject(e);
+                    }
+                    return;
+                }
+                if (status < 200 || status >= 300) {
+                    res.resume();
+                    return reject(new Error(`HTTP ${status}`));
+                }
+                if (Number(res.headers['content-length']) > MAX_BYTES) {
+                    return req.destroy(fail('Seite zu groß', 502));
+                }
+                const chunks: Buffer[] = [];
+                let size = 0;
+                res.on('data', (c: Buffer) => {
+                    size += c.length;
+                    if (size > MAX_BYTES) {
+                        req.destroy(fail('Seite zu groß', 502));
+                    } else chunks.push(c);
+                });
+                res.on('end', () =>
+                    resolve(Buffer.concat(chunks).toString('utf8')),
+                );
+                res.on('error', reject);
+            },
+        );
+        req.on('error', reject);
+    });
 
 /**
  * Extrahiert Rezept-Text aus einer URL: Video-Hosts über yt-dlp (Caption),
@@ -81,12 +183,17 @@ export const extractText = async (url: string): Promise<ScrapedText> => {
 const extractVideoText = async (parsed: URL): Promise<ScrapedText> => {
     let stdout: string;
     try {
-        ({ stdout } = await execFileAsync(YTDLP, [
-            '--dump-json',
-            '--no-warnings',
-            '--skip-download',
-            parsed.href,
-        ]));
+        ({ stdout } = await execFileAsync(
+            YTDLP,
+            [
+                '--dump-json',
+                '--no-warnings',
+                '--skip-download',
+                '--',
+                parsed.href,
+            ],
+            { timeout: 30_000, maxBuffer: 10 * 1024 * 1024 },
+        ));
     } catch (err) {
         const msg = (err as { stderr?: string }).stderr ?? String(err);
         if (/private|login|not available|unavailable/i.test(msg)) {
@@ -122,24 +229,7 @@ export const parseDumpJson = (stdout: string, source: string): ScrapedText => {
 const fetchRecipeText = async (parsed: URL): Promise<ScrapedText> => {
     let html: string;
     try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10_000);
-        const res = await fetch(parsed.href, {
-            signal: controller.signal,
-            redirect: 'follow',
-            headers: {
-                // Manche Seiten blocken den Default-fetch-UA.
-                'user-agent':
-                    'Mozilla/5.0 (compatible; RecipeScraper/1.0; +https://github.com)',
-                accept: 'text/html',
-            },
-        }).finally(() => clearTimeout(timeout));
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        // 5 MB Cap reicht für Rezeptseiten; kein Streaming nötig.
-        if (Number(res.headers.get('content-length')) > 5_000_000) {
-            throw fail('Seite zu groß', 502);
-        }
-        html = (await res.text()).slice(0, 5_000_000);
+        html = await safeGet(parsed, AbortSignal.timeout(15_000));
     } catch (err) {
         if ((err as { cause?: { status?: number } }).cause?.status) throw err;
         throw fail('Konnte die Seite nicht abrufen', 502);

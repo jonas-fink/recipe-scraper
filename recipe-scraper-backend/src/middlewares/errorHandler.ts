@@ -20,10 +20,14 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     const statusCode =
         err.status ||
         err.cause?.status ||
-        (err.name === 'ValidationError' || err.name === 'CastError' ? 400 : 500);
+        (err.name === 'ValidationError' || err.name === 'CastError'
+            ? 400
+            : 500);
 
+    // 5xx-Details (Stack, SDK-Fehlertexte) nicht an Clients in Prod leaken.
+    const hide = statusCode >= 500 && process.env.NODE_ENV === 'production';
     res.status(statusCode).json({
-        message: err.message || 'Internal Server error',
+        message: (!hide && err.message) || 'Internal Server error',
         ...(process.env.NODE_ENV !== 'production' && { stack: err.stack }),
     });
 };

@@ -12,7 +12,8 @@ export const getMealPlan: RequestHandler = async (req, res) => {
     })
         .sort({ date: 1, createdAt: 1 })
         .populate('recipeId', FIELDS);
-    res.json({ data: entries });
+    // Einträge, deren Rezept nicht mehr existiert, ausblenden (populate → null).
+    res.json({ data: entries.filter((e) => e.recipeId) });
 };
 
 /** POST /api/v1/mealplan — Rezept an einem Tag einplanen. */
