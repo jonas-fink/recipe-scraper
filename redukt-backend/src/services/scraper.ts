@@ -124,7 +124,7 @@ const safeGet = (
                 headers: {
                     // Manche Seiten blocken den Default-UA.
                     'user-agent':
-                        'Mozilla/5.0 (compatible; RecipeScraper/1.0; +https://github.com)',
+                        'Mozilla/5.0 (compatible; Redukt/1.0; +https://github.com/jonas-fink/redukt)',
                     accept: 'text/html',
                 },
             },
