@@ -104,8 +104,8 @@ Two packages, one repo:
 
 | Package                  | Stack                                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------------- |
-| `recipe-scraper-backend` | Express 5, Mongoose 9, Zod 4, TypeScript on native Node (`node --watch --conditions dev`) |
-| `recipe-scraper-client`  | React 19, Vite 8, Tailwind 4, React Router 8, react-hook-form + Zod                       |
+| `redukt-backend` | Express 5, Mongoose 9, Zod 4, TypeScript on native Node (`node --watch --conditions dev`) |
+| `redukt-client`  | React 19, Vite 8, Tailwind 4, React Router 8, react-hook-form + Zod                       |
 
 **Design principle — extract does _not_ persist.** `/extract` returns an ephemeral draft. The user edits it, then a separate save call writes it. Keeps the DB free of unconfirmed AI output.
 
@@ -155,13 +155,13 @@ Published recipes appear in a public feed. "Add to my library" creates an **inde
 **Backend** — `.env` (see `.env.example`): `MONGO_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CLIENT_URL`, `GEMINI_API_KEY`, `CLOUDINARY_NAME/KEY/SECRET`. `validateEnv()` checks these at boot and `exit(1)`s if any are missing.
 
 ```bash
-cd recipe-scraper-backend && npm install && npm run dev   # node --watch, port 3000
+cd redukt-backend && npm install && npm run dev   # node --watch, port 3000
 ```
 
 **Client** — `.env` (see `.env.example`): `VITE_API_URL` (leave empty in dev; Vite proxies `/api` → `localhost:3000`).
 
 ```bash
-cd recipe-scraper-client && npm install && npm run dev
+cd redukt-client && npm install && npm run dev
 ```
 
 Behind a reverse proxy, set `app.set('trust proxy', …)` so rate limiters see the real client IP.

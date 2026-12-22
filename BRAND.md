@@ -20,9 +20,9 @@ Das Zeichen ist ein geometrisches **`R`** mit horizontalem **Reduktionsschnitt**
 
 | Asset | Pfad | Verwendung |
 | :--- | :--- | :--- |
-| Primär-Marke (Lime-Kachel) | `recipe-scraper-client/src/assets/redukt-mark.svg` | Header-Brand, App-Icon |
-| Monochrom-Glyphe (`currentColor`) | `recipe-scraper-client/src/assets/redukt-glyph.svg` | Leere Bild-Platzhalter, Wasserzeichen, einfarbige Flächen |
-| Horizontal-Lockup | `recipe-scraper-client/src/assets/redukt-lockup.svg` | README, Dokumentation, externe Präsentation |
+| Primär-Marke (Lime-Kachel) | `redukt-client/src/assets/redukt-mark.svg` | Header-Brand, App-Icon |
+| Monochrom-Glyphe (`currentColor`) | `redukt-client/src/assets/redukt-glyph.svg` | Leere Bild-Platzhalter, Wasserzeichen, einfarbige Flächen |
+| Horizontal-Lockup | `redukt-client/src/assets/redukt-lockup.svg` | README, Dokumentation, externe Präsentation |
 | Browser-Favicons | `public/favicon.svg`, `public/favicon.ico` | Tab-Icon (16 / 32 / 48 px) |
 | PWA & Apple Icons | `public/pwa-{64,192,512}x*.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png` | Home-Screen, Android Share Target, iOS |
 
@@ -35,7 +35,7 @@ Das Zeichen ist ein geometrisches **`R`** mit horizontalem **Reduktionsschnitt**
 
 ## 3. Farbsystem („Nachtküche“)
 
-Dunkle, warm-oliv getönte Arbeitsflächen mit **genau einem Akzent (Lime)**. Keine Gradients, kein Glassmorphism. Quelle der Wahrheit ist `recipe-scraper-client/src/index.css` (`@theme`).
+Dunkle, warm-oliv getönte Arbeitsflächen mit **genau einem Akzent (Lime)**. Keine Gradients, kein Glassmorphism. Quelle der Wahrheit ist `redukt-client/src/index.css` (`@theme`).
 
 | Rolle | Token | Wert | Einsatz |
 | :--- | :--- | :--- | :--- |
