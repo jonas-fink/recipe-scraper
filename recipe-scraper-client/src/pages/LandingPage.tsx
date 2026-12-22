@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import Hero from '../components/Hero';
+import Showcase from '../components/landing/Showcase';
 import { ExtractForm } from '../components/ExtractForm';
 import { RecipePreview } from '../components/RecipePreview';
 import {
@@ -75,9 +76,14 @@ const LandingPage = () => {
     if (user && !urlParam && !source) return <Navigate to="/library" replace />;
 
     return (
-        <div className="flex w-full max-w-5xl flex-col items-center gap-8 px-4 py-8">
-            {!user && <Hero />}
-            {!user && <ExtractForm loading={loading} onSubmit={handleExtract} />}
+        <div
+            className={`flex w-full flex-col items-center gap-8 px-4 py-8 ${user ? 'max-w-5xl' : 'max-w-6xl'}`}
+        >
+            {!user && (
+                <Hero>
+                    <ExtractForm loading={loading} onSubmit={handleExtract} />
+                </Hero>
+            )}
 
             {user && (
                 <div className="flex w-full max-w-3xl flex-col gap-1">
@@ -115,6 +121,8 @@ const LandingPage = () => {
                     />
                 </div>
             )}
+
+            {!user && <Showcase />}
         </div>
     );
 };
