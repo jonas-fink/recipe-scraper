@@ -1,5 +1,5 @@
 import logo from '/src/assets/reciply-mark.svg';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import {
     ArrowRight,
@@ -20,48 +20,69 @@ const TABS = [
     { to: '/community', label: 'Community', Icon: Users },
 ];
 
-// Aufklappbares Link-Feld unter der Topbar: die Extraktion selbst läuft auf der Startseite (?url=…).
-const PasteForm = ({ onDone }: { onDone: () => void }) => {
+// Link-Feld, das aus dem Rezept-Button nach links herauswächst (Desktop: über die Nav,
+// Mobil: über das Logo). Bleibt gemountet, damit Öffnen/Schließen per Transition
+// unterbrechbar ist; geschlossen ist es inert. Extraktion läuft auf der Startseite (?url=…).
+const PasteForm = ({
+    open,
+    onClose,
+}: {
+    open: boolean;
+    onClose: () => void;
+}) => {
     const navigate = useNavigate();
     const [url, setUrl] = useState('');
+    const input = useRef<HTMLInputElement>(null);
+
+    // Nur das sichtbare Exemplar fokussieren (Desktop- und Mobil-Header sind beide im DOM).
+    useEffect(() => {
+        if (open && input.current?.offsetParent) input.current.focus();
+    }, [open]);
 
     return (
         <form
+            data-open={open}
+            inert={!open}
             onSubmit={(e) => {
                 e.preventDefault();
                 const u = url.trim();
                 if (!u) return;
                 navigate(`/?url=${encodeURIComponent(u)}`);
                 setUrl('');
-                onDone();
+                onClose();
             }}
-            onKeyDown={(e) => e.key === 'Escape' && onDone()}
-            className="mx-auto flex w-full max-w-3xl gap-2"
+            onKeyDown={(e) => {
+                if (e.key !== 'Escape') return;
+                // Fokus zurück auf den Button, aus dem das Feld kam.
+                (
+                    e.currentTarget.nextElementSibling as HTMLElement | null
+                )?.focus();
+                onClose();
+            }}
+            className="paste-pop absolute inset-y-0 right-full my-auto mr-2 flex h-11 w-[calc(100vw-7.75rem)] items-center gap-2 rounded-md border border-border-strong bg-bg py-1 pr-1 pl-3 focus-within:border-primary md:w-[min(34rem,calc(100vw-24rem))]"
         >
-            <label className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-md border border-border-strong bg-bg px-3 focus-within:border-primary md:h-11">
-                <LinkIcon
-                    size={18}
-                    strokeWidth={1.5}
-                    className="shrink-0 text-text-muted"
-                    aria-hidden
-                />
-                <input
-                    type="url"
-                    required
-                    autoFocus
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    aria-label="Rezept-Link"
-                    placeholder="Link einfügen…"
-                    className="min-w-0 flex-1 bg-transparent font-mono text-sm text-text outline-none placeholder:text-text-subtle"
-                />
-            </label>
+            <LinkIcon
+                size={18}
+                strokeWidth={1.5}
+                className="shrink-0 text-text-muted"
+                aria-hidden
+            />
+            <input
+                ref={input}
+                type="url"
+                required
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                aria-label="Rezept-Link"
+                placeholder="Link einfügen…"
+                className="min-w-0 flex-1 bg-transparent font-mono text-sm text-text outline-none placeholder:text-text-subtle"
+            />
             <button
                 type="submit"
                 aria-label="Rezept extrahieren"
-                className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary text-bg hover:bg-primary-soft md:size-11"
+                className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-sm bg-primary text-bg hover:bg-primary-soft"
             >
-                <ArrowRight size={20} aria-hidden />
+                <ArrowRight size={18} aria-hidden />
             </button>
         </form>
     );
@@ -94,22 +115,39 @@ const Header = () => {
             </header>
         );
 
+    const close = () => setPasteOpen(false);
+    // Icon-Wechsel Link ↔ X als Überblendung im selben Grid-Feld statt hartem Tausch.
+    const swap = (shown: boolean) =>
+        `col-start-1 row-start-1 transition-[opacity,scale] duration-150 ease-(--ease-out) ${
+            shown ? '' : 'scale-75 opacity-0'
+        }`;
     const pasteToggle = (
-        <button
-            onClick={() => setPasteOpen((o) => !o)}
-            aria-expanded={pasteOpen}
-            aria-controls="paste-panel"
-            aria-label={pasteOpen ? 'Link-Feld schließen' : 'Rezept per Link hinzufügen'}
-            className="flex size-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary font-medium text-bg hover:bg-primary-soft md:w-auto md:px-3"
-        >
-            {pasteOpen ? (
-                <X size={20} aria-hidden />
-            ) : (
-                <LinkIcon size={20} aria-hidden />
-            )}
-            <span className="hidden md:inline">Rezept</span>
-        </button>
+        <div className="relative">
+            <PasteForm open={pasteOpen} onClose={close} />
+            <button
+                onClick={() => setPasteOpen((o) => !o)}
+                aria-expanded={pasteOpen}
+                aria-label={
+                    pasteOpen
+                        ? 'Link-Feld schließen'
+                        : 'Rezept per Link hinzufügen'
+                }
+                className="flex size-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary font-medium text-bg hover:bg-primary-soft md:w-auto md:px-3"
+            >
+                <span className="grid">
+                    <LinkIcon
+                        size={20}
+                        aria-hidden
+                        className={swap(!pasteOpen)}
+                    />
+                    <X size={20} aria-hidden className={swap(pasteOpen)} />
+                </span>
+                <span className="hidden md:inline">Rezept</span>
+            </button>
+        </div>
     );
+    // Was das Feld überdeckt, blendet aus und ist solange nicht bedienbar.
+    const covered = `transition-opacity duration-150 ${pasteOpen ? 'opacity-0' : ''}`;
 
     const logoutButton = (
         <button
@@ -129,7 +167,8 @@ const Header = () => {
                     {brand}
                     <nav
                         aria-label="Hauptnavigation"
-                        className="ml-auto flex flex-wrap gap-1"
+                        inert={pasteOpen}
+                        className={`ml-auto flex flex-wrap gap-1 ${covered}`}
                     >
                         {TABS.map(({ to, label, Icon }) => (
                             <NavLink
@@ -167,19 +206,12 @@ const Header = () => {
 
                 {/* Mobil: schmale Topbar */}
                 <header className="flex h-14 items-center gap-1 border-b border-border bg-surface px-4 md:hidden">
-                    <div className="flex-1">{brand}</div>
+                    <div inert={pasteOpen} className={`flex-1 ${covered}`}>
+                        {brand}
+                    </div>
                     {pasteToggle}
                     {logoutButton}
                 </header>
-
-                {pasteOpen && (
-                    <div
-                        id="paste-panel"
-                        className="border-b border-border bg-surface px-4 py-3 md:px-8"
-                    >
-                        <PasteForm onDone={() => setPasteOpen(false)} />
-                    </div>
-                )}
             </div>
 
             {/* Mobil: Dock unten */}

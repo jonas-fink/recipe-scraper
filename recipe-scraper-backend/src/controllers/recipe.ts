@@ -1,9 +1,11 @@
 import type { RequestHandler } from 'express';
+import { unlink } from 'node:fs/promises';
 import {
     extractText,
     parseRecipe,
     extractCache,
     deleteImageByUrl,
+    getCloudinary,
 } from '#services';
 import { Recipe, MealPlan } from '#models';
 
@@ -28,7 +30,9 @@ export const create: RequestHandler = async (req, res) => {
     // ponytail: sourceUrl is the recipe identity — no two library copies of the same source
     const { sourceUrl } = req.body as { sourceUrl: string };
     if (await Recipe.exists({ userId: req.userId, sourceUrl })) {
-        res.status(409).json({ message: 'Recipe already in your library' });
+        res.status(409).json({
+            message: 'Rezept ist bereits in deiner Bibliothek',
+        });
         return;
     }
     const saved = await Recipe.create({
@@ -47,6 +51,32 @@ export const list: RequestHandler = async (req, res) => {
     res.json({ data: recipes });
 };
 
+/** GET /api/v1/recipes/:id — eigenes Rezept. */
+export const getOne: RequestHandler = async (req, res) => {
+    const recipe = await Recipe.findOne({
+        _id: req.params.id,
+        userId: req.userId,
+    });
+    if (!recipe) {
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
+        return;
+    }
+    res.json({ data: recipe });
+};
+
+/** GET /api/v1/recipes/community/:id — ein veröffentlichtes Rezept. */
+export const communityOne: RequestHandler = async (req, res) => {
+    const recipe = await Recipe.findOne({
+        _id: req.params.id,
+        isPublished: true,
+    }).populate('userId', 'name');
+    if (!recipe) {
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
+        return;
+    }
+    res.json({ data: recipe });
+};
+
 /** PATCH /api/v1/recipes/:id — eigene Rezept-Metadaten aktualisieren. */
 export const update: RequestHandler = async (req, res) => {
     // Prevent publishing a recipe the community already has (same source).
@@ -56,7 +86,7 @@ export const update: RequestHandler = async (req, res) => {
             userId: req.userId,
         });
         if (!recipe) {
-            res.status(404).json({ message: 'Recipe not found' });
+            res.status(404).json({ message: 'Rezept nicht gefunden' });
             return;
         }
         const dup = await Recipe.exists({
@@ -66,7 +96,8 @@ export const update: RequestHandler = async (req, res) => {
         });
         if (dup) {
             res.status(409).json({
-                message: 'This recipe is already published to the community',
+                message:
+                    'Dieses Rezept ist bereits in der Community veröffentlicht',
             });
             return;
         }
@@ -77,7 +108,7 @@ export const update: RequestHandler = async (req, res) => {
         { returnDocument: 'after' },
     );
     if (!updated) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
     communityCache = null; // publish/favorite may change the community list
@@ -91,32 +122,62 @@ export const remove: RequestHandler = async (req, res) => {
         userId: req.userId,
     });
     if (!deleted) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
-    await deleteImageByUrl(deleted.imageUrl); // remove Cloudinary asset if any
+    await deleteImageIfUnused(deleted.imageUrl, req.userId!);
     await MealPlan.deleteMany({ recipeId: deleted._id }); // Wochenplan-Einträge mitlöschen
     communityCache = null;
     res.status(204).end();
 };
 
-/** POST /api/v1/recipes/:id/image — Bild zu Cloudinary hochladen (via fileUploadHandler) und imageUrl setzen. */
+/** Cloudinary-Asset nur löschen, wenn kein anderes Rezept (z. B. Community-Kopie) es noch nutzt. */
+const deleteImageIfUnused = async (
+    url: string | null | undefined,
+    userId: string,
+) => {
+    if (url && !(await Recipe.exists({ imageUrl: url }))) {
+        await deleteImageByUrl(url, userId);
+    }
+};
+
+/** POST /api/v1/recipes/:id/image — Ownership prüfen, dann zu Cloudinary hochladen und imageUrl setzen. */
 export const uploadImage: RequestHandler = async (req, res) => {
-    const { imageUrl } = req.body as { imageUrl?: string };
-    if (!imageUrl) {
-        res.status(400).json({ message: 'No image uploaded' });
+    const path = res.locals.uploadPath as string | undefined;
+    if (!path) {
+        res.status(400).json({ message: 'Kein Bild hochgeladen' });
         return;
     }
-    const updated = await Recipe.findOneAndUpdate(
-        { _id: req.params.id, userId: req.userId },
-        { imageUrl },
-        { returnDocument: 'after' },
-    );
-    if (!updated) {
-        res.status(404).json({ message: 'Recipe not found' });
-        return;
+    try {
+        const recipe = await Recipe.findOne({
+            _id: req.params.id,
+            userId: req.userId,
+        });
+        if (!recipe) {
+            res.status(404).json({ message: 'Rezept nicht gefunden' });
+            return;
+        }
+        const result = await getCloudinary()
+            .uploader.upload(path, {
+                folder: `recipes/user_${req.userId}`,
+                public_id: `recipe_${Date.now()}`,
+                resource_type: 'image',
+                allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'avif'],
+            })
+            .catch(() => {
+                throw new Error('Bild-Upload fehlgeschlagen', {
+                    cause: { status: 400 },
+                });
+            });
+        const oldUrl = recipe.imageUrl;
+        recipe.imageUrl = result.secure_url;
+        await recipe.save();
+        await deleteImageIfUnused(oldUrl, req.userId!);
+        communityCache = null;
+        res.json({ data: recipe });
+    } finally {
+        await unlink(path).catch(() => {});
     }
-    res.json({ data: updated });
 };
 
 // single shared response, short TTL — cheaper than per-publish invalidation.
@@ -131,7 +192,9 @@ export const community: RequestHandler = async (_req, res) => {
     }
     const recipes = await Recipe.find({ isPublished: true })
         .populate('userId', 'name')
-        .sort({ createdAt: -1 });
+        .sort({ createdAt: -1 })
+        // ponytail: feste Obergrenze statt Pagination; Cursor-Pagination, wenn die Community wächst.
+        .limit(200);
     communityCache = { data: recipes, expires: Date.now() + COMMUNITY_TTL_MS };
     res.json({ data: recipes });
 };

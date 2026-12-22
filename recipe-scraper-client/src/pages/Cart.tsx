@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { getCart, setCart } from '../api/cart';
 import type { Ingredient } from '../api/recipes';
 import { Plus, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import SortableItem from '../components/SortableItem';
 import { AISLES, AISLE_ORDER, aisleOf } from '../utils/aisles';
 import {
@@ -18,11 +19,25 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 
+// Stabile Client-IDs pro Eintrag: Namen sind nicht eindeutig (Mehl 500 g + Mehl 1 kg).
+// ponytail: an Objekt-Identität gebunden — nach jeder Server-Antwort neue IDs (Remount), reicht.
+const ids = new WeakMap<Ingredient, string>();
+const idOf = (i: Ingredient) => {
+    if (!ids.has(i)) ids.set(i, crypto.randomUUID());
+    return ids.get(i)!;
+};
+
 const Cart = () => {
     const [items, setItems] = useState<Ingredient[]>([]);
+    // Immer der aktuelle Stand — Handler aus älteren Renders sehen sonst veraltete items.
+    const itemsRef = useRef(items);
+    const saveSeq = useRef(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const modalRef = useRef<HTMLDialogElement>(null);
+    // Offener Rückgängig-Toast. Eigene IDs statt fester ID: dismiss + sofortiges toast() mit
+    // derselben ID würde den neuen Toast gleich wieder entfernen.
+    const undoToast = useRef<string | number | undefined>(undefined);
     const [grouped, setGrouped] = useState(() => {
         try {
             return localStorage.getItem('cartGrouped') === '1';
@@ -42,7 +57,10 @@ const Cart = () => {
 
     useEffect(() => {
         getCart()
-            .then(setItems)
+            .then((cart) => {
+                itemsRef.current = cart;
+                setItems(cart);
+            })
             .catch((e) => setError((e as Error).message))
             .finally(() => setLoading(false));
     }, []);
@@ -59,24 +77,57 @@ const Cart = () => {
         const { active, over } = event;
 
         if (over && active.id !== over.id) {
-            const oldIndex = items.findIndex((item) => item.name === active.id);
-            const newIndex = items.findIndex((item) => item.name === over.id);
-            save(arrayMove(items, oldIndex, newIndex));
+            save((cur) =>
+                arrayMove(
+                    cur,
+                    cur.findIndex((i) => idOf(i) === active.id),
+                    cur.findIndex((i) => idOf(i) === over.id),
+                ),
+            );
         }
     };
 
-    const save = async (next: Ingredient[]) => {
-        const prev = items;
+    // Optimistisch speichern; bei Fehler zurückrollen. Jede neue Änderung schließt einen offenen
+    // Rückgängig-Toast — „Rückgängig“ stellt also immer genau den Stand vor der letzten Änderung her.
+    // Nur die Antwort der jüngsten Speicherung übernehmen, ältere würden neuere Änderungen überschreiben.
+    const update = (next: Ingredient[]) => {
+        itemsRef.current = next;
         setItems(next);
+    };
+    const save = async (
+        change: (cur: Ingredient[]) => Ingredient[],
+    ): Promise<boolean> => {
+        const prev = itemsRef.current;
+        const next = change(prev);
+        const seq = ++saveSeq.current;
+        if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+        update(next);
         try {
-            setItems(await setCart(next));
+            const saved = await setCart(next);
+            if (seq === saveSeq.current) update(saved);
+            return true;
         } catch (e) {
-            setItems(prev);
-            setError((e as Error).message);
+            if (seq === saveSeq.current) update(prev);
+            toast.error('Einkaufsliste nicht gespeichert', {
+                description: (e as Error).message,
+            });
+            return false;
         }
     };
 
-    const addItem = (e: React.SubmitEvent<HTMLFormElement>) => {
+    // Löschen ohne Rückfrage, dafür mit Rückgängig im Toast.
+    const removeWithUndo = async (
+        change: (cur: Ingredient[]) => Ingredient[],
+        message: string,
+    ) => {
+        const before = itemsRef.current;
+        if (!(await save(change))) return;
+        undoToast.current = toast(message, {
+            action: { label: 'Rückgängig', onClick: () => save(() => before) },
+        });
+    };
+
+    const addItem = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
         const data = new FormData(form);
@@ -84,16 +135,17 @@ const Cart = () => {
         const amount = String(data.get('amount')).trim();
         const unit = String(data.get('unit')).trim();
         if (!name) return;
-        save([
-            ...items,
+        form.reset();
+        closeModal();
+        const ok = await save((cur) => [
+            ...cur,
             {
                 name,
                 amount: amount ? Number(amount) : null,
                 unit: unit || null,
             },
         ]);
-        form.reset();
-        closeModal();
+        if (ok) toast.success(`${name} hinzugefügt`);
     };
 
     const openModal = () => {
@@ -106,22 +158,25 @@ const Cart = () => {
 
     const renderItem = (ing: Ingredient) => (
         <SortableItem
-            key={ing.name}
+            key={idOf(ing)}
+            id={idOf(ing)}
             {...ing}
             onAisleChange={
                 grouped
                     ? (aisle) =>
-                          save(
-                              items.map((it) =>
+                          save((cur) =>
+                              cur.map((it) =>
                                   it === ing ? { ...it, aisle } : it,
                               ),
                           )
                     : undefined
             }
-            onRemove={() => {
-                if (!window.confirm('Willst du diese Zutat löschen?')) return;
-                save(items.filter((it) => it !== ing));
-            }}
+            onRemove={() =>
+                removeWithUndo(
+                    (cur) => cur.filter((it) => it !== ing),
+                    `${ing.name} entfernt`,
+                )
+            }
         />
     );
 
@@ -142,10 +197,9 @@ const Cart = () => {
                 </h1>
                 {items.length > 0 && (
                     <button
-                        onClick={() => {
-                            if (window.confirm('Ganze Einkaufsliste löschen?'))
-                                save([]);
-                        }}
+                        onClick={() =>
+                            removeWithUndo(() => [], 'Einkaufsliste geleert')
+                        }
                         className="flex h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm text-text-muted hover:text-danger"
                     >
                         <Trash2 size={18} strokeWidth={1.5} aria-hidden />
@@ -198,7 +252,7 @@ const Cart = () => {
                 onDragEnd={handleDragEnd}
             >
                 <SortableContext
-                    items={items.map((i) => i.name)}
+                    items={items.map(idOf)}
                     strategy={verticalListSortingStrategy}
                 >
                     {items.length === 0 ? (

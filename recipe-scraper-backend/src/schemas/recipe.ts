@@ -13,37 +13,41 @@ export const CATEGORIES = [
     'Vegan',
 ] as const;
 
+// z.url() allein akzeptiert javascript:/data:/file: → Protokoll erzwingen.
+const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
+const httpsUrl = z.url({ protocol: /^https$/ }).max(2048);
+
 export const ingredientSchema = z.object({
-    name: z.string().min(1),
-    amount: z.number().nullable(),
-    unit: z.string().nullable(),
-    aisle: z.string().nullable().optional(),
+    name: z.string().min(1).max(200),
+    amount: z.number().nonnegative().nullable(),
+    unit: z.string().max(50).nullable(),
+    aisle: z.string().max(100).nullable().optional(),
 });
 
 export const recipeSchema = z.object({
-    title: z.string().min(1),
-    ingredients: z.array(ingredientSchema),
-    instructions: z.array(z.string().min(1)),
+    title: z.string().min(1).max(300),
+    ingredients: z.array(ingredientSchema).max(200),
+    instructions: z.array(z.string().min(1).max(5000)).max(200),
     // ponytail: lenient — tighten to z.enum(CATEGORIES) if the AI drifts off-list
-    category: z.string().nullable(),
-    cookTimeMinutes: z.number().nullable(),
-    servings: z.number().nullable(),
+    category: z.string().max(50).nullable(),
+    cookTimeMinutes: z.number().nonnegative().nullable(),
+    servings: z.number().nonnegative().nullable(),
 });
 
 /** Body für POST /api/recipes/extract */
 export const extractSchema = z.object({
-    url: z.url(),
+    url: httpUrl,
 });
 
 /** Body für POST /api/recipes (gespeichertes Rezept inkl. Quelle) */
 export const saveRecipeSchema = recipeSchema.extend({
-    sourceUrl: z.url(),
-    imageUrl: z.url().optional(),
+    sourceUrl: httpUrl,
+    imageUrl: httpsUrl.optional(),
 });
 
 /** Body für PATCH /api/recipes/:id (Rezept-Metadaten + Inhalt aktualisieren) */
 export const updateRecipeSchema = recipeSchema.partial().extend({
-    imageUrl: z.url().nullable().optional(),
+    imageUrl: httpsUrl.nullable().optional(),
     isPublished: z.boolean().optional(),
     isFavorite: z.boolean().optional(),
 });

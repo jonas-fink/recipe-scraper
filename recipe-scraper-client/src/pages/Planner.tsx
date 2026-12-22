@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
     ChevronLeft,
     ChevronRight,
@@ -8,6 +8,7 @@ import {
     ShoppingBasket,
     X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import {
     addMeal,
     getMealPlan,
@@ -49,8 +50,8 @@ const Planner = () => {
     const [addDate, setAddDate] = useState('');
     const [pickerKey, setPickerKey] = useState(0); // neu mounten = Suche zurücksetzen
     const [error, setError] = useState('');
-    const [info, setInfo] = useState('');
     const modalRef = useRef<HTMLDialogElement>(null);
+    const navigate = useNavigate();
 
     // Monat: volle Wochen (Mo–So) vom 1. bis zum Monatsletzten.
     const first =
@@ -110,7 +111,9 @@ const Planner = () => {
             const entry = await addMeal(addDate, recipeId, null);
             setEntries((prev) => [...prev, entry]);
         } catch (err) {
-            setError((err as Error).message);
+            toast.error('Einplanen fehlgeschlagen', {
+                description: (err as Error).message,
+            });
         }
     };
 
@@ -123,7 +126,9 @@ const Planner = () => {
                 prev.map((e) => (e._id === entry._id ? updated : e)),
             );
         } catch (err) {
-            setError((err as Error).message);
+            toast.error('Portionen nicht gespeichert', {
+                description: (err as Error).message,
+            });
         }
     };
 
@@ -132,16 +137,23 @@ const Planner = () => {
             await removeMeal(id);
             setEntries((prev) => prev.filter((e) => e._id !== id));
         } catch (err) {
-            setError((err as Error).message);
+            toast.error('Entfernen fehlgeschlagen', {
+                description: (err as Error).message,
+            });
         }
     };
 
     const toCart = async () => {
         try {
             await addToCart(inScope.flatMap(scaledIngredients));
-            setInfo('Zutaten auf die Einkaufsliste gesetzt.');
+            toast.success('Zutaten auf der Einkaufsliste', {
+                description: `${inScope.length} ${inScope.length === 1 ? 'Gericht' : 'Gerichte'} aus ${view === 'week' ? 'dieser Woche' : 'diesem Monat'}`,
+                action: { label: 'Ansehen', onClick: () => navigate('/cart') },
+            });
         } catch (err) {
-            setError((err as Error).message);
+            toast.error('Hinzufügen fehlgeschlagen', {
+                description: (err as Error).message,
+            });
         }
     };
 
@@ -235,11 +247,6 @@ const Planner = () => {
             {error && (
                 <p role="alert" className="text-danger">
                     {error}
-                </p>
-            )}
-            {info && (
-                <p role="status" className="text-primary">
-                    {info}
                 </p>
             )}
 
@@ -412,6 +419,7 @@ const Planner = () => {
                     if (e.target === modalRef.current) modalRef.current?.close();
                 }}
                 aria-labelledby="planner-pick-title"
+                data-sheet
                 className="mx-auto mt-auto mb-0 hidden max-h-[85vh] w-full max-w-lg flex-col gap-3.5 rounded-t-xl border-t border-border-strong bg-surface px-5 pt-3 pb-7 text-text open:flex backdrop:bg-black/60 md:m-auto md:rounded-xl md:border"
             >
                 <span

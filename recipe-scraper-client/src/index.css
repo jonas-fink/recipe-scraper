@@ -29,6 +29,11 @@
     --radius-xl: 20px;
     --radius-full: 999px;
 
+    /* Motion: kräftige ease-out-Kurven, iOS-artige Sheet-Kurve */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* Bewegung auf dem Bildschirm (Tab-Unterstrich) */
+
     /* Typography */
     --font-display: 'Space Grotesk', ui-sans-serif, sans-serif;
     --font-sans: 'Space Grotesk', ui-sans-serif, sans-serif;
@@ -45,6 +50,208 @@
     :focus-visible {
         outline: 2px solid var(--color-primary);
         outline-offset: 2px;
+    }
+
+    /* Hover-Farben blenden statt springen; Press-Feedback auf allen Buttons.
+       `scale` (eigene Property) kollidiert nicht mit dnd-kits inline `transform`. */
+    a,
+    button,
+    select {
+        transition:
+            color 150ms ease,
+            background-color 150ms ease,
+            border-color 150ms ease,
+            scale 160ms var(--ease-out);
+    }
+    button:not(:disabled):active {
+        scale: 0.97;
+    }
+
+    /* Dialoge (Warenkorb, Planer): Ein-/Ausblenden statt hartem Auf/Zu.
+       Exit kürzer als Enter; ohne allow-discrete-Support schließt er einfach sofort. */
+    dialog {
+        transition:
+            opacity 200ms var(--ease-out),
+            scale 200ms var(--ease-out),
+            translate 300ms var(--ease-drawer),
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+    }
+    dialog:not([open]) {
+        opacity: 0;
+        scale: 0.96;
+        transition-duration: 150ms;
+    }
+    @starting-style {
+        dialog[open] {
+            opacity: 0;
+            scale: 0.96;
+        }
+    }
+    dialog::backdrop {
+        transition:
+            opacity 200ms ease,
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+    }
+    dialog:not([open])::backdrop {
+        opacity: 0;
+    }
+    @starting-style {
+        dialog[open]::backdrop {
+            opacity: 0;
+        }
+    }
+
+    /* Mobil ist der Planer-Dialog ein Bottom-Sheet: von unten statt aus der Mitte. */
+    @media (width < 48rem) {
+        dialog[data-sheet]:not([open]) {
+            opacity: 1;
+            scale: 1;
+            translate: 0 100%;
+        }
+        @starting-style {
+            dialog[data-sheet][open] {
+                opacity: 1;
+                scale: 1;
+                translate: 0 100%;
+            }
+        }
+    }
+
+    /* Weniger Bewegung: nur noch Überblenden, kein Skalieren/Schieben. */
+    @media (prefers-reduced-motion: reduce) {
+        button:not(:disabled):active {
+            scale: none;
+        }
+        dialog,
+        dialog:not([open]),
+        dialog[data-sheet]:not([open]) {
+            scale: none;
+            translate: none;
+        }
+        @starting-style {
+            dialog[open],
+            dialog[data-sheet][open] {
+                scale: none;
+                translate: none;
+            }
+        }
+    }
+}
+
+/* Link-Feld im Header: wächst per clip-path aus dem Rezept-Button nach links heraus.
+   Transitions statt Keyframes → schnelles Auf/Zu kehrt mittendrin um. Zu ist kürzer als auf. */
+@utility paste-pop {
+    clip-path: inset(0 0 0 100% round var(--radius-md));
+    opacity: 0;
+    transition:
+        clip-path 180ms var(--ease-out),
+        opacity 120ms ease;
+    &[data-open='true'] {
+        clip-path: inset(0 round var(--radius-md));
+        opacity: 1;
+        transition-duration: 260ms, 120ms;
+    }
+    /* Inhalt folgt leicht versetzt, damit es nicht wie ein starrer Block wirkt. */
+    & > * {
+        opacity: 0;
+        translate: 8px 0;
+        transition:
+            opacity 120ms ease,
+            translate 200ms var(--ease-out);
+    }
+    &[data-open='true'] > * {
+        opacity: 1;
+        translate: 0 0;
+        transition-delay: 60ms;
+    }
+    /* Weniger Bewegung: nur überblenden. */
+    @media (prefers-reduced-motion: reduce) {
+        &,
+        &[data-open='true'] {
+            clip-path: none;
+        }
+        & > *,
+        &[data-open='true'] > * {
+            translate: none;
+        }
+    }
+}
+
+/* Einblenden beim Einfügen (nur @starting-style, kein JS). rise: von unten, für Ergebnisse
+   nach einer Wartezeit; drop: von oben, für Panels, die unter ihrem Auslöser aufklappen. */
+@utility enter-rise {
+    transition:
+        opacity 250ms var(--ease-out),
+        translate 250ms var(--ease-out);
+    @starting-style {
+        opacity: 0;
+        translate: 0 8px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @starting-style {
+            translate: none;
+        }
+    }
+}
+@utility enter-drop {
+    transition:
+        opacity 200ms var(--ease-out),
+        translate 200ms var(--ease-out);
+    @starting-style {
+        opacity: 0;
+        translate: 0 -6px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @starting-style {
+            translate: none;
+        }
+    }
+}
+
+/* Kochmodus: neuer Schritt fliegt aus Blätterrichtung ein (--dir: 1 vor, -1 zurück).
+   Kein Exit → schnelles Tippen wird nie ausgebremst. Dieselbe Transition lässt einen
+   nicht weit genug gewischten Schritt zurückschnappen. */
+@utility step-enter {
+    transition:
+        opacity 220ms var(--ease-out),
+        translate 220ms var(--ease-out);
+    @starting-style {
+        opacity: 0;
+        translate: calc(var(--dir, 1) * 16px) 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @starting-style {
+            translate: none;
+        }
+    }
+}
+
+/* Kochmodus fertig: Karte springt leicht auf, dann zeichnet sich der Haken (seltener Moment). */
+@utility cook-done {
+    transition:
+        opacity 300ms var(--ease-out),
+        scale 300ms var(--ease-out);
+    @starting-style {
+        opacity: 0;
+        scale: 0.96;
+    }
+    & .cook-check {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset 400ms var(--ease-out) 150ms;
+        @starting-style {
+            stroke-dashoffset: 1;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @starting-style {
+            scale: none;
+        }
+        & .cook-check {
+            transition: none;
+        }
     }
 }
 
@@ -64,4 +271,19 @@
     textarea {
         font-size: max(16px, 1em);
     }
+}
+
+/* Toasts: auf Mobil über dem Dock (Dockhöhe + Safe Area), sonst Sonner-Standard. */
+:root {
+    --toast-bottom: 24px;
+    @media (width < 48rem) {
+        --toast-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+}
+/* Action-Button (z. B. „Rückgängig“) im Lime-Akzent; Selektor schlägt Sonners eigene Styles. */
+[data-sonner-toaster] [data-sonner-toast][data-styled='true'] [data-button] {
+    height: 28px;
+    background: var(--color-primary);
+    color: var(--color-bg);
+    font-weight: 700;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { LoaderCircle } from 'lucide-react';
+import { toast } from 'sonner';
 import Hero from '../components/Hero';
 import { ExtractForm } from '../components/ExtractForm';
 import { RecipePreview } from '../components/RecipePreview';
@@ -57,12 +58,14 @@ const LandingPage = () => {
             return;
         }
         setSaving(true);
-        setError('');
         try {
             const saved = await saveRecipe(stripBlankRows(recipe));
+            toast.success('Rezept gespeichert', { description: saved.title });
             navigate(saved._id ? `/library/${saved._id}` : '/library');
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Speichern fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         } finally {
             setSaving(false);
         }
@@ -102,12 +105,15 @@ const LandingPage = () => {
             )}
 
             {recipe && (
-                <RecipePreview
-                    recipe={recipe}
-                    saving={saving}
-                    onChange={setRecipe}
-                    onSave={handleSave}
-                />
+                // Ergebnis nach der Wartezeit sanft einblenden statt hart aufpoppen.
+                <div className="enter-rise flex w-full justify-center">
+                    <RecipePreview
+                        recipe={recipe}
+                        saving={saving}
+                        onChange={setRecipe}
+                        onSave={handleSave}
+                    />
+                </div>
             )}
         </div>
     );

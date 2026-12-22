@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
+import type { ApiError } from '../utils/api';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
-    listCommunity,
+    getCommunityRecipe,
     listRecipes,
     addCommunityRecipeToLibrary,
     type Recipe,
 } from '../api/recipes';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Check, Globe, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import RecipeView from '../components/RecipeView';
 
 const authorName = (userId: Recipe['userId']): string =>
@@ -24,12 +26,18 @@ const CommunityDetail = () => {
     const [saved, setSaved] = useState(false);
     const [alreadyInLibrary, setAlreadyInLibrary] = useState(false);
 
-    //reuse listCommunity() instead of a GET /:id route — mirrors RecipeDetail
     useEffect(() => {
-        listCommunity()
-            .then((rs) => setRecipe(rs.find((r) => r._id === id) ?? null))
-            .catch((e) => setError((e as Error).message))
-            .finally(() => setLoading(false));
+        const ctrl = new AbortController();
+        getCommunityRecipe(id!, ctrl.signal)
+            .then(setRecipe)
+            .catch((e) => {
+                if (ctrl.signal.aborted) return;
+                setRecipe(null); // 404 → „nicht gefunden“-Ansicht
+                if ((e as ApiError).status !== 404)
+                    setError((e as Error).message);
+            })
+            .finally(() => !ctrl.signal.aborted && setLoading(false));
+        return () => ctrl.abort();
     }, [id]);
 
     // Flag if the logged-in user already has this recipe (by source) in their library.
@@ -52,10 +60,20 @@ const CommunityDetail = () => {
         if (!recipe) return;
         setSaving(true);
         try {
-            await addCommunityRecipeToLibrary(recipe);
+            const copy = await addCommunityRecipeToLibrary(recipe);
             setSaved(true);
+            toast.success('In deiner Bibliothek gespeichert', {
+                description: recipe.title,
+                action: {
+                    label: 'Öffnen',
+                    onClick: () =>
+                        navigate(copy._id ? `/library/${copy._id}` : '/library'),
+                },
+            });
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Speichern fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         } finally {
             setSaving(false);
         }
@@ -86,7 +104,7 @@ const CommunityDetail = () => {
                 >
                     <ArrowLeft size={20} strokeWidth={1.5} aria-hidden />
                 </Link>
-                {recipe.sourceUrl && (
+                {/^https?:\/\//i.test(recipe.sourceUrl ?? '') && (
                     <a
                         href={recipe.sourceUrl}
                         target="_blank"

@@ -62,7 +62,7 @@ const Community = () => {
                                 <img
                                     src={r.imageUrl}
                                     alt=""
-                                    className="aspect-4/3 w-full rounded-lg object-cover group-hover:brightness-110"
+                                    className="aspect-4/3 w-full rounded-lg object-cover transition-[filter] duration-200 group-hover:brightness-110"
                                 />
                             ) : (
                                 <div className="aspect-4/3 w-full rounded-lg bg-elevated" />

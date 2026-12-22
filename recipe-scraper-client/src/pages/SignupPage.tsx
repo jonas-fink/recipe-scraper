@@ -1,13 +1,12 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { signupSchema, type RegisterFormData } from '../schemas/authSchemas';
 import { useAuth } from '../context/AuthContext';
 import AuthField from '../components/shared/AuthField';
 
 const SignupPage = () => {
     const { signup } = useAuth();
-    const navigate = useNavigate();
 
     const {
         register,
@@ -19,7 +18,6 @@ const SignupPage = () => {
     const onSubmit = async (data: RegisterFormData) => {
         try {
             await signup({ ...data, name: data.name || undefined });
-            navigate('/');
         } catch {
             setError('root', { message: 'Konto konnte nicht erstellt werden' });
         }

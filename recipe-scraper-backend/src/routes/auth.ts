@@ -13,6 +13,7 @@ import {
     protect,
     authRateLimiter,
     refreshRateLimiter,
+    sameOrigin,
 } from '#middlewares';
 import {
     signupSchema,
@@ -25,13 +26,20 @@ const router = Router();
 
 router.post('/register', authRateLimiter, validateBody(signupSchema), register);
 router.post('/login', authRateLimiter, validateBody(loginSchema), login);
-router.post('/refresh', refreshRateLimiter, refresh);
-router.post('/logout', logout);
+router.post('/refresh', sameOrigin, refreshRateLimiter, refresh);
+router.post('/logout', sameOrigin, logout);
 router.get('/me', protect, me);
-router.patch('/email', protect, validateBody(changeEmailSchema), changeEmail);
+router.patch(
+    '/email',
+    protect,
+    authRateLimiter,
+    validateBody(changeEmailSchema),
+    changeEmail,
+);
 router.patch(
     '/password',
     protect,
+    authRateLimiter,
     validateBody(changePasswordSchema),
     changePassword,
 );

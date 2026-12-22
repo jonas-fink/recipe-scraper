@@ -6,12 +6,14 @@ import { GripVertical, X } from 'lucide-react';
 import { AISLES, aisleOf } from '../utils/aisles';
 
 interface SortableItemProps extends Ingredient {
+    id: string;
     onRemove: () => void;
     // Gesetzt = Bereichsauswahl anzeigen (Kategorie-Ansicht).
     onAisleChange?: (aisle: string) => void;
 }
 
 const SortableItem = ({
+    id,
     amount,
     unit,
     name,
@@ -26,7 +28,7 @@ const SortableItem = ({
         transform,
         transition,
         isDragging,
-    } = useSortable({ id: name, disabled: !!onAisleChange }); // Kategorie-Ansicht: kein Drag
+    } = useSortable({ id, disabled: !!onAisleChange }); // Kategorie-Ansicht: kein Drag
 
     const style: React.CSSProperties = {
         transform: CSS.Transform.toString(transform),

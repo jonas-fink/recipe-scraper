@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
-import { z } from 'zod';
+import type { z } from 'zod';
+import { formatZodError } from '#schemas';
 
 const validateQuery = <T extends z.ZodType>(schema: T): RequestHandler => {
     return (req, _res, next): void => {
@@ -7,7 +8,7 @@ const validateQuery = <T extends z.ZodType>(schema: T): RequestHandler => {
 
         if (!result.success) {
             next(
-                new Error(z.prettifyError(result.error), {
+                new Error(formatZodError(result.error), {
                     cause: { status: 400 },
                 }),
             );

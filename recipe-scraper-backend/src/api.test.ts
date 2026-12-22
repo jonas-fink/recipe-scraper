@@ -1,0 +1,279 @@
+// API-Integrationstests gegen eine Wegwerf-mongod (temp dbpath, freier Port).
+// Ohne installiertes mongod (z. B. CI ohne Mongo) wird übersprungen.
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import mongoose from 'mongoose';
+
+if (spawnSync('mongod', ['--version']).error) {
+    console.log('api: mongod nicht gefunden – übersprungen');
+    process.exit(0);
+}
+
+const port = 27000 + Math.floor(Math.random() * 1000);
+const dbpath = await mkdtemp(join(tmpdir(), 'rs-test-'));
+const mongod = spawn(
+    'mongod',
+    [
+        '--dbpath',
+        dbpath,
+        '--port',
+        String(port),
+        '--bind_ip',
+        '127.0.0.1',
+        '--quiet',
+    ],
+    { stdio: 'ignore' },
+);
+
+Object.assign(process.env, {
+    CLIENT_URL: 'http://localhost:5173',
+    JWT_ACCESS_SECRET: 'a'.repeat(40),
+    JWT_REFRESH_SECRET: 'r'.repeat(40),
+    CLOUDINARY_NAME: 'test',
+});
+
+const { default: app } = await import('./app.ts');
+let server: ReturnType<typeof app.listen> | undefined;
+
+try {
+    await mongoose.connect(`mongodb://127.0.0.1:${port}/test`, {
+        serverSelectionTimeoutMS: 15_000,
+    });
+    await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
+    server = app.listen(0);
+    await new Promise((r) => server!.once('listening', r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
+
+    const call = async (
+        path: string,
+        opts: {
+            method?: string;
+            body?: unknown;
+            token?: string;
+            cookie?: string;
+            headers?: Record<string, string>;
+        } = {},
+    ) => {
+        const res = await fetch(base + path, {
+            method: opts.method ?? 'GET',
+            headers: {
+                'content-type': 'application/json',
+                ...(opts.token && { authorization: `Bearer ${opts.token}` }),
+                ...(opts.cookie && { cookie: opts.cookie }),
+                ...opts.headers,
+            },
+            body:
+                opts.body === undefined ? undefined : JSON.stringify(opts.body),
+        });
+        const cookie = res.headers
+            .getSetCookie()
+            .find((c) => c.startsWith('refreshToken='))
+            ?.split(';')[0];
+        const json = res.status === 204 ? null : await res.json();
+        return { status: res.status, json, cookie, headers: res.headers };
+    };
+
+    const register = async (email: string) => {
+        const r = await call('/auth/register', {
+            method: 'POST',
+            body: {
+                name: 'T',
+                email,
+                password: 'Passw0rd!x',
+                confirmPassword: 'Passw0rd!x',
+            },
+        });
+        assert.equal(r.status, 201, JSON.stringify(r.json));
+        return { token: r.json.data.accessToken as string, cookie: r.cookie! };
+    };
+
+    // --- Security-Header
+    const h = await call('/recipes/community');
+    assert.equal(h.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(h.headers.get('x-powered-by'), null);
+
+    // --- Auth: falsches Passwort, Refresh-Rotation + Reuse-Erkennung, CSRF
+    const a = await register('a@test.de');
+    assert.equal(
+        (
+            await call('/auth/login', {
+                method: 'POST',
+                body: { email: 'a@test.de', password: 'falsch123' },
+            })
+        ).status,
+        401,
+    );
+    assert.equal(
+        (
+            await call('/auth/refresh', {
+                method: 'POST',
+                cookie: a.cookie,
+                headers: { origin: 'https://evil.example' },
+            })
+        ).status,
+        403,
+        'fremder Origin abgelehnt',
+    );
+    const r1 = await call('/auth/refresh', {
+        method: 'POST',
+        cookie: a.cookie,
+    });
+    assert.equal(r1.status, 200);
+    assert.notEqual(r1.cookie, a.cookie);
+    const replay = await call('/auth/refresh', {
+        method: 'POST',
+        cookie: a.cookie,
+    });
+    assert.equal(replay.status, 403, 'rotiertes Token wiederverwendet');
+    assert.equal(
+        (await call('/auth/refresh', { method: 'POST', cookie: r1.cookie }))
+            .status,
+        403,
+        'ganze Token-Familie widerrufen',
+    );
+
+    // --- Ownership-Grenzen
+    const b = await register('b@test.de');
+    const recipe = {
+        title: 'Pasta',
+        ingredients: [{ name: 'Mehl', amount: 100, unit: 'g' }],
+        instructions: ['Kochen'],
+        category: null,
+        cookTimeMinutes: null,
+        servings: 2,
+        sourceUrl: 'https://example.com/pasta',
+    };
+    const created = await call('/recipes', {
+        method: 'POST',
+        token: a.token,
+        body: recipe,
+    });
+    assert.equal(created.status, 201);
+    const id = created.json.data._id;
+    assert.equal(
+        (await call(`/recipes/${id}`, { token: a.token })).status,
+        200,
+    );
+    assert.equal(
+        (await call(`/recipes/${id}`, { token: b.token })).status,
+        404,
+    );
+    assert.equal(
+        (
+            await call(`/recipes/${id}`, {
+                method: 'PATCH',
+                token: b.token,
+                body: { title: 'x' },
+            })
+        ).status,
+        404,
+    );
+    assert.equal(
+        (await call(`/recipes/${id}`, { method: 'DELETE', token: b.token }))
+            .status,
+        404,
+    );
+    assert.equal(
+        (await call(`/recipes/community/${id}`)).status,
+        404,
+        'unveröffentlicht',
+    );
+
+    // Upload auf fremdes Rezept: 404 vor jedem Cloudinary-Call
+    const form = new FormData();
+    form.append(
+        'image',
+        new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], {
+            type: 'image/png',
+        }),
+        'x.png',
+    );
+    const up = await fetch(`${base}/recipes/${id}/image`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${b.token}` },
+        body: form,
+    });
+    assert.equal(up.status, 404);
+
+    // URL-Schemata
+    assert.equal(
+        (
+            await call('/recipes', {
+                method: 'POST',
+                token: b.token,
+                body: { ...recipe, sourceUrl: 'javascript:alert(1)' },
+            })
+        ).status,
+        400,
+    );
+
+    // --- Races: Controller in-process parallel aufrufen. Über HTTP kommen die
+    // Requests lokal seriell an, dann tritt der Race nie auf.
+    const { addToCart, create } = await import('#controllers');
+    const userId = String(
+        (await mongoose.model('User').findOne({ email: 'b@test.de' }))!._id,
+    );
+    // Status wie im errorHandler: 11000 → 409, sonst 500.
+    const run = (handler: (...a: never[]) => unknown, body: unknown) =>
+        new Promise<number>((resolve) => {
+            const fail = (e: { code?: number }) =>
+                resolve(e?.code === 11000 ? 409 : 500);
+            const res = {
+                statusCode: 200,
+                status(c: number) {
+                    this.statusCode = c;
+                    return this;
+                },
+                json() {
+                    resolve(this.statusCode);
+                },
+            };
+            Promise.resolve(
+                handler({ userId, body } as never, res as never, fail as never),
+            ).catch(fail);
+        });
+    const times = <T>(n: number, f: () => Promise<T>) =>
+        Promise.all(Array.from({ length: n }, f));
+
+    // Paralleles Speichern derselben Quelle → genau ein 201 (Unique-Index).
+    const dup = await times(3, () =>
+        run(create, { ...recipe, sourceUrl: 'https://example.com/race' }),
+    );
+    assert.deepEqual(dup.sort(), [201, 409, 409]);
+
+    // Paralleles addToCart: keine verlorenen Updates (VersionError + Retry).
+    const adds = await times(5, () =>
+        run(addToCart, {
+            ingredients: [{ name: 'Mehl', amount: 100, unit: 'g' }],
+        }),
+    );
+    assert.deepEqual(adds, Array(5).fill(200));
+    const cart = await call('/cart', { token: b.token });
+    assert.deepEqual(
+        cart.json.data.map((i: { amount: number }) => i.amount),
+        [500],
+    );
+
+    // --- SSRF über die API
+    assert.equal(
+        (
+            await call('/recipes/extract', {
+                method: 'POST',
+                body: { url: 'http://[::1]/' },
+            })
+        ).status,
+        400,
+    );
+
+    console.log('api: alle Checks bestanden ✓');
+} finally {
+    server?.close();
+    await mongoose.disconnect();
+    mongod.kill();
+    await new Promise((r) => mongod.once('exit', r));
+    await rm(dbpath, { recursive: true, force: true });
+}

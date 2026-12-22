@@ -40,17 +40,27 @@ export const getCart: RequestHandler = async (req, res) => {
 /** POST /api/v1/cart — Zutaten mergen (gleiche Zutat = Menge addieren). */
 export const addToCart: RequestHandler = async (req, res) => {
     const { ingredients } = req.body as { ingredients: Ingredient[] };
-    const cart = await Cart.findOneAndUpdate(
-        { userId: req.userId },
-        { $setOnInsert: { userId: req.userId } },
-        { upsert: true, returnDocument: 'after' },
-    );
-    cart.ingredients = mergeIngredients(
-        cart.ingredients.toObject(),
-        ingredients,
-    ) as typeof cart.ingredients;
-    await cart.save();
-    res.json({ data: cart.ingredients });
+    // Read-modify-write: Mongoose versioniert das ganze ingredients-Array (__v),
+    // ein paralleles save() wirft VersionError → neu lesen und erneut mergen.
+    for (let attempt = 0; ; attempt++) {
+        const cart = await Cart.findOneAndUpdate(
+            { userId: req.userId },
+            { $setOnInsert: { userId: req.userId } },
+            { upsert: true, returnDocument: 'after' },
+        );
+        cart.ingredients = mergeIngredients(
+            cart.ingredients.toObject(),
+            ingredients,
+        ) as typeof cart.ingredients;
+        try {
+            await cart.save();
+            res.json({ data: cart.ingredients });
+            return;
+        } catch (err) {
+            if ((err as Error).name !== 'VersionError' || attempt >= 9)
+                throw err;
+        }
+    }
 };
 
 /** PUT /api/v1/cart — Zutatenliste ersetzen (entfernen / leeren). */

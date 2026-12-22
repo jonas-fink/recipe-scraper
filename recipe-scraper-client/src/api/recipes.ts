@@ -85,6 +85,12 @@ export const deleteRecipe = (id: string) => api.delete<void>(`/recipes/${id}`);
 
 export const listCommunity = () => api.get<Recipe[]>('/recipes/community');
 
+export const getRecipe = (id: string, signal?: AbortSignal) =>
+    api.get<Recipe>(`/recipes/${id}`, signal);
+
+export const getCommunityRecipe = (id: string, signal?: AbortSignal) =>
+    api.get<Recipe>(`/recipes/community/${id}`, signal);
+
 export const uploadRecipeImage = (id: string, file: File) => {
     const form = new FormData();
     form.append('image', file);

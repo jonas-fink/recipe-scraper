@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import type { ApiError } from '../utils/api';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
     ArrowLeft,
     CalendarDays,
     Camera,
-    Check,
     ChefHat,
     Image as ImageIcon,
     LoaderCircle,
@@ -14,10 +14,11 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { RecipePreview } from '../components/RecipePreview';
 import RecipeView from '../components/RecipeView';
 import {
-    listRecipes,
+    getRecipe,
     listCommunity,
     updateRecipe,
     deleteRecipe,
@@ -39,22 +40,27 @@ const RecipeDetail = () => {
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
-    const [added, setAdded] = useState(false);
     const [editing, setEditing] = useState(false);
     const [backup, setBackup] = useState<Recipe | null>(null);
     const [planning, setPlanning] = useState(false);
-    const [planned, setPlanned] = useState('');
     const [communityUrls, setCommunityUrls] = useState<Set<string>>(new Set());
 
     useEffect(() => {
-        listRecipes()
-            .then((rs) => setRecipe(rs.find((r) => r._id === id) ?? null))
-            .catch((e) => setError((e as Error).message))
-            .finally(() => setLoading(false));
+        const ctrl = new AbortController();
+        getRecipe(id!, ctrl.signal)
+            .then(setRecipe)
+            .catch((e) => {
+                if (ctrl.signal.aborted) return;
+                setRecipe(null); // 404 → „nicht gefunden“-Ansicht
+                if ((e as ApiError).status !== 404)
+                    setError((e as Error).message);
+            })
+            .finally(() => !ctrl.signal.aborted && setLoading(false));
         // Quell-URLs, die schon in der Community sind — verhindert doppeltes Veröffentlichen.
         listCommunity()
             .then((rs) => setCommunityUrls(new Set(rs.map((r) => r.sourceUrl))))
             .catch(() => {});
+        return () => ctrl.abort();
     }, [id]);
 
     const save = async () => {
@@ -63,8 +69,11 @@ const RecipeDetail = () => {
         try {
             setRecipe(await updateRecipe(recipe._id, stripBlankRows(recipe)));
             setEditing(false);
+            toast.success('Änderungen gespeichert');
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Speichern fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         } finally {
             setSaving(false);
         }
@@ -75,22 +84,31 @@ const RecipeDetail = () => {
         if (!window.confirm('Willst du dieses Rezept löschen?')) return;
         try {
             await deleteRecipe(recipe._id);
+            toast.success('Rezept gelöscht', { description: recipe.title });
             navigate('/library');
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Löschen fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         }
     };
 
     const togglePublished = async () => {
         if (!recipe?._id) return;
         try {
-            setRecipe(
-                await updateRecipe(recipe._id, {
-                    isPublished: !recipe.isPublished,
-                }),
+            const updated = await updateRecipe(recipe._id, {
+                isPublished: !recipe.isPublished,
+            });
+            setRecipe(updated);
+            toast.success(
+                updated.isPublished
+                    ? 'In der Community geteilt'
+                    : 'Nicht mehr in der Community',
             );
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Teilen fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         }
     };
 
@@ -101,15 +119,18 @@ const RecipeDetail = () => {
         try {
             await addMeal(date, recipe._id, null);
             setPlanning(false);
-            setPlanned(
-                new Date(`${date}T00:00`).toLocaleDateString('de-DE', {
-                    weekday: 'long',
-                    day: '2-digit',
-                    month: '2-digit',
-                }),
-            );
+            const day = new Date(`${date}T00:00`).toLocaleDateString('de-DE', {
+                weekday: 'long',
+                day: '2-digit',
+                month: '2-digit',
+            });
+            toast.success(`Eingeplant für ${day}`, {
+                action: { label: 'Zum Plan', onClick: () => navigate('/planner') },
+            });
         } catch (err) {
-            setError((err as Error).message);
+            toast.error('Einplanen fehlgeschlagen', {
+                description: (err as Error).message,
+            });
         }
     };
 
@@ -117,21 +138,28 @@ const RecipeDetail = () => {
         if (!recipe) return;
         try {
             await addToCart(recipe.ingredients);
-            setAdded(true);
-            setTimeout(() => setAdded(false), 2000);
+            toast.success('Zutaten auf der Einkaufsliste', {
+                description: `${recipe.ingredients.length} Zutaten aus „${recipe.title}“`,
+                action: { label: 'Ansehen', onClick: () => navigate('/cart') },
+            });
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Hinzufügen fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         }
     };
 
     const onImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
+        e.target.value = ''; // dieselbe Datei erneut wählbar
         if (!file || !recipe?._id) return;
         setUploading(true);
         try {
             setRecipe(await uploadRecipeImage(recipe._id, file));
         } catch (err) {
-            setError((err as Error).message);
+            toast.error('Bild-Upload fehlgeschlagen', {
+                description: (err as Error).message,
+            });
         } finally {
             setUploading(false);
         }
@@ -236,7 +264,7 @@ const RecipeDetail = () => {
             {planning && (
                 <form
                     onSubmit={plan}
-                    className="flex items-end gap-2 rounded-lg border border-border bg-surface p-3"
+                    className="enter-drop flex items-end gap-2 rounded-lg border border-border bg-surface p-3"
                 >
                     <label className="flex min-w-0 flex-1 flex-col gap-1">
                         <span className="label-mono">Datum</span>
@@ -256,14 +284,6 @@ const RecipeDetail = () => {
                         Einplanen
                     </button>
                 </form>
-            )}
-            {planned && (
-                <p role="status" className="text-sm text-text-muted">
-                    Eingeplant für {planned} ·{' '}
-                    <Link to="/planner" className="text-primary underline">
-                        zum Essensplan
-                    </Link>
-                </p>
             )}
             {recipe.isPublished && (
                 <p className="label-mono text-primary">In der Community geteilt</p>
@@ -344,14 +364,8 @@ const RecipeDetail = () => {
                             title="Zutaten auf die Einkaufsliste"
                             className="flex h-13 cursor-pointer items-center justify-center gap-2 rounded-md border border-border-strong bg-surface px-4 text-text hover:border-primary"
                         >
-                            {added ? (
-                                <Check size={20} className="text-primary" aria-hidden />
-                            ) : (
-                                <ShoppingBasket size={20} strokeWidth={1.5} aria-hidden />
-                            )}
-                            <span className="hidden md:inline">
-                                {added ? 'Hinzugefügt' : 'Einkaufsliste'}
-                            </span>
+                            <ShoppingBasket size={20} strokeWidth={1.5} aria-hidden />
+                            <span className="hidden md:inline">Einkaufsliste</span>
                         </button>
                     </div>
                 </RecipeView>

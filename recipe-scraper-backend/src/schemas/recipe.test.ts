@@ -49,3 +49,17 @@ assert.equal(
 );
 
 console.log('recipeSchema: alle Checks bestanden ✓');
+
+// URL-Protokolle: nur http(s), imageUrl nur https.
+import { saveRecipeSchema, extractSchema } from './recipe.ts';
+const save = (sourceUrl: string, imageUrl?: string) =>
+    saveRecipeSchema.safeParse({ ...valid, sourceUrl, imageUrl }).success;
+assert.ok(save('https://chefkoch.de/x', 'https://res.cloudinary.com/a.jpg'));
+assert.equal(save('javascript:alert(1)'), false);
+assert.equal(save('data:text/html,<b>x</b>'), false);
+assert.equal(save('https://ok.de', 'http://tracker.example/p.gif'), false);
+assert.equal(
+    extractSchema.safeParse({ url: 'file:///etc/passwd' }).success,
+    false,
+);
+assert.equal(recipeSchema.safeParse({ ...valid, servings: -1 }).success, false);

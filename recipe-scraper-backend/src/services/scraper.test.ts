@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
     assertSafeUrl,
+    isBlockedIp,
     parseDumpJson,
     extractJsonLdRecipe,
     recipeNodeToText,
@@ -24,6 +25,25 @@ assert.throws(
     () => assertSafeUrl('http://169.254.169.254/latest'),
     /nicht erlaubt/,
 );
+
+for (const bad of [
+    'http://[::1]/',
+    'http://[fc00::1]/',
+    'http://[fd00::1]/',
+    'http://[fe80::1]/',
+    'http://[::ffff:127.0.0.1]/',
+    'http://[::ffff:169.254.169.254]/',
+    'http://0.0.0.0/',
+    'http://100.64.0.1/',
+    'http://localhost./',
+    'http://foo.localhost/',
+    'http://2130706433/', // dezimal = 127.0.0.1, URL normalisiert
+]) {
+    assert.throws(() => assertSafeUrl(bad), /nicht erlaubt/, bad);
+}
+assert.equal(isBlockedIp('8.8.8.8'), false);
+assert.equal(isBlockedIp('2606:4700::1111'), false);
+assert.equal(isBlockedIp('172.31.0.1'), true);
 
 // yt-dlp JSON-Parsing
 const ok = parseDumpJson(

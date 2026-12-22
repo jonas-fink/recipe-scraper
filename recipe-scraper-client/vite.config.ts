@@ -14,7 +14,8 @@ export default defineConfig({
             manifest: {
                 name: 'Reciply',
                 short_name: 'Reciply',
-                description: 'Scrape, save, and cook your recipes.',
+                description: 'Rezepte aus Links und Videos speichern, planen und kochen.',
+                lang: 'de',
                 theme_color: '#0e0f0c',
                 background_color: '#0e0f0c',
                 display: 'standalone',

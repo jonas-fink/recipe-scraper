@@ -9,4 +9,5 @@ export {
 } from './rateLimiter.ts';
 export { default as protect } from './protect.ts';
 export { default as adminOnly } from './adminOnly.ts';
+export { default as sameOrigin } from './sameOrigin.ts';
 export { default as fileUploadHandler } from './fileUploadHandler.ts';

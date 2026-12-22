@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Star } from 'lucide-react';
+import { toast } from 'sonner';
 import {
     listRecipes,
     updateRecipe,
@@ -31,7 +32,9 @@ const Library = () => {
             const updated = await updateRecipe(id, patch);
             setRecipes((rs) => rs.map((r) => (r._id === id ? updated : r)));
         } catch (e) {
-            setError((e as Error).message);
+            toast.error('Änderung fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         }
     };
 

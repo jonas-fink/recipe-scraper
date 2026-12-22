@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { FOOD_CATEGORIES } from '../../api/recipes';
 
 type CategoryTabsProps = {
@@ -5,29 +6,61 @@ type CategoryTabsProps = {
     onChange: (category: string) => void;
 };
 
-// Unterstrich-Tabs „Alle + FOOD_CATEGORIES“ für Bibliothek, Community und Rezeptauswahl.
-const CategoryTabs = ({ value, onChange }: CategoryTabsProps) => (
-    <div
-        role="tablist"
-        aria-label="Kategorie"
-        className="flex w-full gap-5 overflow-x-auto border-b border-border"
-    >
-        {['', ...FOOD_CATEGORIES].map((c) => (
-            <button
-                key={c}
-                role="tab"
-                aria-selected={value === c}
-                onClick={() => onChange(c)}
-                className={`-mb-px h-10 shrink-0 cursor-pointer border-b-2 ${
-                    value === c
-                        ? 'border-primary font-medium text-text'
-                        : 'border-transparent text-text-muted hover:text-text'
-                }`}
-            >
-                {c || 'Alle'}
-            </button>
-        ))}
-    </div>
-);
+// Unterstrich-Tabs „Alle + FOOD_CATEGORIES“ für Bibliothek und Community.
+// Ein einziger Unterstrich gleitet zum aktiven Tab (translate + scale, kein Layout).
+const CategoryTabs = ({ value, onChange }: CategoryTabsProps) => {
+    const list = useRef<HTMLDivElement>(null);
+    const bar = useRef<HTMLSpanElement>(null);
+
+    useLayoutEffect(() => {
+        const place = () => {
+            const tab = list.current?.querySelector<HTMLElement>(
+                '[aria-selected="true"]',
+            );
+            const b = bar.current;
+            if (!tab || !b) return;
+            // 1px breiter Balken, per scale auf Tabbreite gezogen.
+            b.style.translate = `${tab.offsetLeft}px 0`;
+            b.style.scale = `${tab.offsetWidth} 1`;
+            // Erst nach der ersten Platzierung animieren, sonst gleitet er beim Laden von links rein.
+            requestAnimationFrame(() =>
+                b.classList.add('transition-[translate,scale]'),
+            );
+        };
+        place();
+        window.addEventListener('resize', place);
+        return () => window.removeEventListener('resize', place);
+    }, [value]);
+
+    return (
+        <div
+            ref={list}
+            role="tablist"
+            aria-label="Kategorie"
+            className="relative flex w-full gap-5 overflow-x-auto border-b border-border"
+        >
+            {['', ...FOOD_CATEGORIES].map((c) => (
+                <button
+                    key={c}
+                    role="tab"
+                    aria-selected={value === c}
+                    onClick={() => onChange(c)}
+                    className={`h-10 shrink-0 cursor-pointer ${
+                        value === c
+                            ? 'font-medium text-text'
+                            : 'text-text-muted hover:text-text'
+                    }`}
+                >
+                    {c || 'Alle'}
+                </button>
+            ))}
+            <span
+                ref={bar}
+                aria-hidden
+                className="pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-primary duration-200 ease-(--ease-in-out) motion-reduce:transition-none"
+            />
+        </div>
+    );
+};
 
 export default CategoryTabs;

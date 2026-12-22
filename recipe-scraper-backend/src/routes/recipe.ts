@@ -13,12 +13,15 @@ import {
     update,
     remove,
     community,
+    communityOne,
+    getOne,
     uploadImage,
 } from '#controllers';
 
 const router = Router();
 
 router.get('/community', community);
+router.get('/community/:id', communityOne);
 
 router.post(
     '/extract',
@@ -28,6 +31,7 @@ router.post(
 );
 router.post('/', protect, validateBody(saveRecipeSchema), create);
 router.get('/', protect, list);
+router.get('/:id', protect, getOne);
 router.patch('/:id', protect, validateBody(updateRecipeSchema), update);
 router.delete('/:id', protect, remove);
 router.post(
