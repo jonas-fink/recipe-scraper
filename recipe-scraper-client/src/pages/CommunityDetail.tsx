@@ -11,9 +11,10 @@ import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Check, Globe, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import RecipeView from '../components/RecipeView';
+import BrandGlyph from '../components/shared/BrandGlyph';
 
 const authorName = (userId: Recipe['userId']): string =>
-    typeof userId === 'object' && userId?.name ? userId.name : 'Anonymous';
+    typeof userId === 'object' && userId?.name ? userId.name : 'Unbekannt';
 
 const CommunityDetail = () => {
     const { id } = useParams();
@@ -124,7 +125,9 @@ const CommunityDetail = () => {
                     className="max-h-80 w-full rounded-lg object-cover"
                 />
             ) : (
-                <div className="h-40 w-full rounded-lg bg-elevated" />
+                <div className="flex h-40 w-full items-center justify-center rounded-lg bg-elevated text-text-subtle/25">
+                    <BrandGlyph className="size-12" />
+                </div>
             )}
 
             <RecipeView recipe={recipe} byline={`von ${authorName(recipe.userId)}`} />

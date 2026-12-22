@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ApiError } from '../utils/api';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, ArrowRight, ChefHat, Moon, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChefHat, Sun, X } from 'lucide-react';
 import { getRecipe, type Recipe } from '../api/recipes';
 import { stepIngredients } from '../utils/cook';
 
@@ -310,8 +310,8 @@ const CookMode = () => {
             )}
 
             {awake && (
-                <span className="label-mono flex items-center gap-1.5">
-                    <Moon size={14} strokeWidth={1.5} aria-hidden />
+                <span className="label-mono flex items-center gap-1.5 text-primary!">
+                    <Sun size={14} strokeWidth={1.5} aria-hidden />
                     Bildschirm bleibt an
                 </span>
             )}

@@ -23,6 +23,7 @@
     --color-danger: #f0998b;
 
     /* Radii */
+    --radius-xs: 4px;
     --radius-sm: 8px;
     --radius-md: 10px;
     --radius-lg: 14px;
@@ -255,7 +256,7 @@
     }
 }
 
-/* Kleine Großbuchstaben-Labels in Mono (ZUTATEN, DINNER · 25 MIN …) */
+/* Kleine Großbuchstaben-Labels in Mono (ZUTATEN, ABENDESSEN · 25 MIN …) */
 @utility label-mono {
     font-family: var(--font-mono);
     font-size: 11px;

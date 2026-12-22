@@ -1,4 +1,4 @@
-import logo from '/src/assets/reciply-mark.svg';
+import logo from '/src/assets/redukt-mark.svg';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import {
@@ -98,7 +98,7 @@ const Header = () => {
             className="flex items-center gap-2.5 text-text"
         >
             <img src={logo} width={32} height={32} alt="" />
-            <span className="text-xl font-bold">reciply</span>
+            <span className="text-xl font-bold tracking-tight">Redukt</span>
         </Link>
     );
 

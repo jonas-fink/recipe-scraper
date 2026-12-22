@@ -392,7 +392,7 @@ const Planner = () => {
                                 {meals.map((m) => (
                                     <span
                                         key={m._id}
-                                        className="truncate rounded-[4px] bg-border px-1 py-0.5 text-[10px] leading-tight md:text-xs"
+                                        className="truncate rounded-xs bg-border px-1 py-0.5 text-[10px] leading-tight md:text-xs"
                                     >
                                         {m.recipeId.title}
                                     </span>

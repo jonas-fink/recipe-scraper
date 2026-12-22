@@ -6,16 +6,34 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 // Hero-Szene: Ein Reel auf dem Handy „zerfällt“ in Zutaten, die zur Rezeptkarte fliegen.
 // Wird lazy geladen (three.js ≈ eigener Chunk) und rendert nur, solange sie sichtbar ist.
 
-const C = {
-    bg: '#0e0f0c',
-    surface: '#181a16',
-    elevated: '#23251f',
-    border: '#3a3e35',
-    text: '#edede6',
-    muted: '#9a9c92',
-    lime: '#c8f25c',
-    yellow: '#e0c35a',
-    red: '#f0998b',
+type Palette = {
+    bg: string;
+    surface: string;
+    elevated: string;
+    border: string;
+    text: string;
+    muted: string;
+    lime: string;
+    yellow: string;
+    red: string;
+};
+
+// Farben zur Laufzeit aus @theme (index.css) lesen — keine doppelte Palette pflegen.
+const readPalette = (): Palette => {
+    const css = getComputedStyle(document.documentElement);
+    const get = (token: string, fallback: string) =>
+        css.getPropertyValue(token).trim() || fallback;
+    return {
+        bg: get('--color-bg', '#0e0f0c'),
+        surface: get('--color-surface', '#181a16'),
+        elevated: get('--color-elevated', '#23251f'),
+        border: get('--color-border-strong', '#3a3e35'),
+        text: get('--color-text', '#edede6'),
+        muted: get('--color-text-muted', '#9a9c92'),
+        lime: get('--color-primary', '#c8f25c'),
+        yellow: get('--color-warning', '#e0c35a'),
+        red: get('--color-danger', '#f0998b'),
+    };
 };
 
 // Canvas-Textur zeichnen (Handy-Screen, Rezeptkarte). Schrift wie die App.
@@ -36,7 +54,7 @@ const roundRect = (g: CanvasRenderingContext2D, x: number, y: number, w: number,
     g.fill();
 };
 
-const screenTexture = () =>
+const screenTexture = (C: Palette) =>
     texture(360, 760, (g) => {
         g.fillStyle = C.elevated;
         g.fillRect(0, 0, 360, 760);
@@ -81,17 +99,17 @@ const screenTexture = () =>
         g.fillRect(0, 740, 150, 6);
     });
 
-const cardTexture = () =>
+const cardTexture = (C: Palette) =>
     texture(560, 720, (g) => {
         g.fillStyle = C.surface;
         g.fillRect(0, 0, 560, 720);
         g.fillStyle = C.lime;
-        roundRect(g, 36, 36, 88, 28, 6);
+        roundRect(g, 36, 36, 120, 28, 6);
         g.fillStyle = C.bg;
         g.font = '500 16px "JetBrains Mono", monospace';
-        g.fillText('DINNER', 46, 56);
+        g.fillText('ABENDESSEN', 46, 56);
         g.fillStyle = C.muted;
-        g.fillText('· 25 MIN · 2 PORT.', 136, 56);
+        g.fillText('· 25 MIN · 2 PORT.', 168, 56);
         g.fillStyle = C.text;
         g.font = '700 46px "Space Grotesk", sans-serif';
         g.fillText('Pasta al', 36, 130);
@@ -142,6 +160,7 @@ const HeroScene = () => {
 
     useEffect(() => {
         const el = host.current!;
+        const C = readPalette();
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         let renderer: THREE.WebGLRenderer;
@@ -177,7 +196,7 @@ const HeroScene = () => {
         );
         const screen = new THREE.Mesh(
             new THREE.PlaneGeometry(1.34, 2.83),
-            new THREE.MeshBasicMaterial({ map: screenTexture() }),
+            new THREE.MeshBasicMaterial({ map: screenTexture(C) }),
         );
         screen.position.z = 0.081;
         phone.add(body, screen);
@@ -193,7 +212,7 @@ const HeroScene = () => {
         );
         const cardFace = new THREE.Mesh(
             new THREE.PlaneGeometry(2.1, 2.7),
-            new THREE.MeshBasicMaterial({ map: cardTexture() }),
+            new THREE.MeshBasicMaterial({ map: cardTexture(C) }),
         );
         cardFace.position.z = 0.031;
         card.add(cardBody, cardFace);
@@ -284,7 +303,7 @@ const HeroScene = () => {
             for (const [mesh, make] of [[screen, screenTexture], [cardFace, cardTexture]] as const) {
                 const m = mesh.material as THREE.MeshBasicMaterial;
                 m.map?.dispose();
-                m.map = make();
+                m.map = make(C);
             }
             if (reduced) frame(2.2);
         });

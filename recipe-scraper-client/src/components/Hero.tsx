@@ -8,7 +8,7 @@ const Hero = ({ children }: { children: ReactNode }) => {
         <section className="grid w-full items-center gap-6 pt-4 md:grid-cols-[1.1fr_1fr] md:pt-10">
             <div className="flex min-w-0 flex-col gap-5 max-md:order-2">
                 <span className="font-mono text-xs tracking-widest text-primary">
-                    PASTE → PARSE → COOK
+                    LINK → REZEPT → KOCHEN
                 </span>
                 <h1 className="text-4xl leading-[1.05] font-bold tracking-tight md:text-6xl">
                     Verwandle jedes Reel in ein Rezept, das du{' '}

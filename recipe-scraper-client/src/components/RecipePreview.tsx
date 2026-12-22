@@ -1,5 +1,10 @@
 import { Check, Plus, X } from 'lucide-react';
-import { FOOD_CATEGORIES, type Recipe, type Ingredient } from '../api/recipes';
+import {
+    categoryLabel,
+    FOOD_CATEGORIES,
+    type Recipe,
+    type Ingredient,
+} from '../api/recipes';
 
 const field =
     'h-11 rounded-md border border-border-strong bg-surface px-3 text-text outline-none focus:border-primary';
@@ -139,7 +144,7 @@ export function RecipePreview({
                         <option value="">—</option>
                         {FOOD_CATEGORIES.map((c) => (
                             <option key={c} value={c}>
-                                {c}
+                                {categoryLabel(c)}
                             </option>
                         ))}
                     </select>

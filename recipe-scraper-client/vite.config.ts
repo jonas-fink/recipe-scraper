@@ -12,15 +12,16 @@ export default defineConfig({
             registerType: 'autoUpdate',
             includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
             manifest: {
-                name: 'Reciply',
-                short_name: 'Reciply',
-                description: 'Rezepte aus Links und Videos speichern, planen und kochen.',
+                name: 'Redukt',
+                short_name: 'Redukt',
+                description:
+                    'Rezepte aus Reels, Videos und Websites reduzieren, planen, einkaufen und kochen.',
                 lang: 'de',
                 theme_color: '#0e0f0c',
                 background_color: '#0e0f0c',
                 display: 'standalone',
                 start_url: '/',
-                // Android: Reciply erscheint im Teilen-Menü → landet als ?url=/?text= auf der Startseite
+                // Android: Redukt erscheint im Teilen-Menü → landet als ?url=/?text= auf der Startseite
                 share_target: {
                     action: '/',
                     method: 'GET',

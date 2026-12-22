@@ -125,8 +125,8 @@ export const Datenschutz = () => (
         <h2>6. Beschwerderecht</h2>
         <p>
             Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren,
-            zuständig ist die zuständige Landesbehörde, z. B. LfDI
-            Baden-Württemberg.
+            zuständig ist die zuständige Landesbehörde, z. B. der Hessische
+            Beauftragte für Datenschutz und Informationsfreiheit (HBDI).
         </p>
 
         <h2>7. Keine automatisierte Entscheidungsfindung</h2>
@@ -147,7 +147,7 @@ export const Kontakt = () => (
         </p>
         <p>
             <a
-                href={`mailto:${CONTACT_EMAIL}?subject=Reciply%20Feedback`}
+                href={`mailto:${CONTACT_EMAIL}?subject=Redukt%20Feedback`}
                 className="inline-block rounded-md border border-border-strong bg-surface px-4 py-2 font-semibold no-underline hover:bg-elevated"
             >
                 {CONTACT_EMAIL}

@@ -287,8 +287,13 @@ const Cart = () => {
                 onClick={(e) => {
                     if (e.target === modalRef.current) closeModal();
                 }}
-                className="m-auto hidden w-[90%] max-w-md rounded-xl border border-border-strong bg-surface p-5 text-text open:block backdrop:bg-black/70"
+                data-sheet
+                className="mx-auto mt-auto mb-0 hidden w-full max-w-md flex-col gap-3 rounded-t-xl border-t border-border-strong bg-surface px-5 pt-3 pb-7 text-text open:flex backdrop:bg-black/60 md:m-auto md:w-[90%] md:rounded-xl md:border md:p-5"
             >
+                <span
+                    aria-hidden
+                    className="h-1 w-10 self-center rounded-full bg-border-strong md:hidden"
+                />
                 <form onSubmit={addItem} className="flex flex-col gap-3">
                     <div className="flex items-center justify-between">
                         <h2 className="text-xl font-bold">Zutat hinzufügen</h2>

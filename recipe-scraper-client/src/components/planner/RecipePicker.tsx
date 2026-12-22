@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Star } from 'lucide-react';
-import { type Recipe } from '../../api/recipes';
+import { categoryLabel, type Recipe } from '../../api/recipes';
+import BrandGlyph from '../shared/BrandGlyph';
 import CategoryTabs from '../shared/CategoryTabs';
 import SearchBar from '../shared/SearchBar';
 
@@ -21,7 +22,8 @@ const RecipePicker = ({ recipes, onPick }: RecipePickerProps) => {
                 (category === '' || r.category === category) &&
                 (q === '' ||
                     r.title.toLowerCase().includes(q) ||
-                    (r.category ?? '').toLowerCase().includes(q)),
+                    (r.category ?? '').toLowerCase().includes(q) ||
+                    categoryLabel(r.category).toLowerCase().includes(q)),
         )
         .sort((a, b) => Number(!!b.isFavorite) - Number(!!a.isFavorite));
 
@@ -50,7 +52,9 @@ const RecipePicker = ({ recipes, onPick }: RecipePickerProps) => {
                                     className="size-12 shrink-0 rounded-sm object-cover"
                                 />
                             ) : (
-                                <span className="size-12 shrink-0 rounded-sm bg-elevated" />
+                                <span className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-elevated text-text-subtle/30">
+                                    <BrandGlyph className="size-5" />
+                                </span>
                             )}
                             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                                 <span className="truncate font-medium">
@@ -58,7 +62,7 @@ const RecipePicker = ({ recipes, onPick }: RecipePickerProps) => {
                                 </span>
                                 <span className="label-mono truncate">
                                     {[
-                                        r.category,
+                                        categoryLabel(r.category),
                                         r.servings && `${r.servings} Port.`,
                                         r.cookTimeMinutes &&
                                             `${r.cookTimeMinutes} min`,
