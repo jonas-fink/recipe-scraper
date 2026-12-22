@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ApiError } from '../utils/api';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, ArrowRight, Moon, X } from 'lucide-react';
 import { getRecipe, type Recipe } from '../api/recipes';
@@ -22,7 +23,7 @@ const CookMode = () => {
             .catch((e) => {
                 if (ctrl.signal.aborted) return;
                 setRecipe(null); // 404 → „nicht gefunden“-Ansicht
-                if ((e as Error).message !== 'Recipe not found')
+                if ((e as ApiError).status !== 404)
                     setError((e as Error).message);
             })
             .finally(() => !ctrl.signal.aborted && setLoading(false));

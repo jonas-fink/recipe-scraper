@@ -14,7 +14,7 @@ const protect: RequestHandler = (req, res, next) => {
     }
 
     if (!token) {
-        res.status(401).json({ message: 'Not authorized, no token available' });
+        res.status(401).json({ message: 'Nicht angemeldet' });
         return;
     }
 
@@ -29,7 +29,7 @@ const protect: RequestHandler = (req, res, next) => {
         req.role = decoded.role ?? 'user';
         next();
     } catch (error) {
-        res.status(401).json({ message: 'Not authorized, token failed' });
+        res.status(401).json({ message: 'Sitzung ungültig oder abgelaufen' });
     }
 };
 

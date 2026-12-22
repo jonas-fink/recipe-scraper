@@ -77,7 +77,7 @@ export const login: RequestHandler<{}, {}, LoginInput> = async (req, res) => {
         ? await user.comparePassword(password)
         : await bcrypt.compare(password, DUMMY_HASH);
     if (!user || !valid) {
-        res.status(401).json({ message: 'Invalid credentials' });
+        res.status(401).json({ message: 'E-Mail oder Passwort ungültig' });
         return;
     }
 
@@ -96,7 +96,7 @@ export const login: RequestHandler<{}, {}, LoginInput> = async (req, res) => {
 export const refresh: RequestHandler = async (req, res) => {
     const token = req.cookies?.refreshToken;
     if (!token) {
-        res.status(401).json({ message: 'Kein refresh token' });
+        res.status(401).json({ message: 'Kein Refresh-Token' });
         return;
     }
 
@@ -106,7 +106,7 @@ export const refresh: RequestHandler = async (req, res) => {
             algorithms: ['HS256'],
         }) as { userId: string };
     } catch {
-        res.status(403).json({ message: 'Ungültiges refresh token' });
+        res.status(403).json({ message: 'Ungültiges Refresh-Token' });
         return;
     }
 
@@ -125,13 +125,17 @@ export const refresh: RequestHandler = async (req, res) => {
             { family: stored.family, revokedAt: { $exists: false } },
             { $set: { revokedAt: new Date() } },
         );
-        res.status(403).json({ message: 'Token Rotation fehlgeschlagen' });
+        res.status(403).json({
+            message: 'Sitzung ungültig – bitte neu anmelden',
+        });
         return;
     }
 
     const user = await User.findById(payload.userId);
     if (!user || stored.userId.toString() !== user.id) {
-        res.status(403).json({ message: 'Token Rotation fehlgeschlagen' });
+        res.status(403).json({
+            message: 'Sitzung ungültig – bitte neu anmelden',
+        });
         return;
     }
 
@@ -152,7 +156,9 @@ export const refresh: RequestHandler = async (req, res) => {
             { family: stored.family, revokedAt: { $exists: false } },
             { $set: { revokedAt: new Date() } },
         );
-        res.status(403).json({ message: 'Token Rotation fehlgeschlagen' });
+        res.status(403).json({
+            message: 'Sitzung ungültig – bitte neu anmelden',
+        });
         return;
     }
 
@@ -176,21 +182,23 @@ export const changeEmail: RequestHandler<{}, {}, ChangeEmailInput> = async (
     const { email, currentPassword } = req.body;
     const user = await User.findById(req.userId).select('+password');
     if (!user) {
-        res.status(404).json({ message: 'User not found' });
+        res.status(404).json({ message: 'Benutzer nicht gefunden' });
         return;
     }
     if (!(await user.comparePassword(currentPassword))) {
-        res.status(401).json({ message: 'Invalid credentials' });
+        res.status(401).json({ message: 'E-Mail oder Passwort ungültig' });
         return;
     }
     const normalized = email.toLowerCase();
     if (normalized === user.email.toLowerCase()) {
-        res.status(400).json({ message: 'Email is unchanged' });
+        res.status(400).json({ message: 'E-Mail-Adresse ist unverändert' });
         return;
     }
     const taken = await User.findOne({ email: normalized });
     if (taken) {
-        res.status(409).json({ message: 'Email already in use' });
+        res.status(409).json({
+            message: 'E-Mail-Adresse wird bereits verwendet',
+        });
         return;
     }
     user.email = normalized;
@@ -206,16 +214,16 @@ export const changePassword: RequestHandler<
     const { currentPassword, newPassword } = req.body;
     const user = await User.findById(req.userId).select('+password');
     if (!user) {
-        res.status(404).json({ message: 'User not found' });
+        res.status(404).json({ message: 'Benutzer nicht gefunden' });
         return;
     }
     if (!(await user.comparePassword(currentPassword))) {
-        res.status(401).json({ message: 'Invalid credentials' });
+        res.status(401).json({ message: 'E-Mail oder Passwort ungültig' });
         return;
     }
     if (currentPassword === newPassword) {
         res.status(400).json({
-            message: 'New password must differ from current',
+            message: 'Neues Passwort muss sich vom aktuellen unterscheiden',
         });
         return;
     }
@@ -234,7 +242,7 @@ export const changePassword: RequestHandler<
 export const me: RequestHandler = async (req, res) => {
     const user = await User.findById(req.userId);
     if (!user) {
-        res.status(404).json({ message: 'User not found' });
+        res.status(404).json({ message: 'Benutzer nicht gefunden' });
         return;
     }
     res.json({ data: user });

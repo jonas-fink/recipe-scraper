@@ -25,7 +25,7 @@ export const addMeal: RequestHandler = async (req, res) => {
     };
     const owns = await Recipe.exists({ _id: recipeId, userId: req.userId });
     if (!owns) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
     const entry = await MealPlan.create({
@@ -46,7 +46,7 @@ export const updateMeal: RequestHandler = async (req, res) => {
         { returnDocument: 'after' },
     ).populate('recipeId', FIELDS);
     if (!entry) {
-        res.status(404).json({ message: 'Entry not found' });
+        res.status(404).json({ message: 'Eintrag nicht gefunden' });
         return;
     }
     res.json({ data: entry });
@@ -59,7 +59,7 @@ export const removeMeal: RequestHandler = async (req, res) => {
         userId: req.userId,
     });
     if (!deleted) {
-        res.status(404).json({ message: 'Entry not found' });
+        res.status(404).json({ message: 'Eintrag nicht gefunden' });
         return;
     }
     res.status(204).end();

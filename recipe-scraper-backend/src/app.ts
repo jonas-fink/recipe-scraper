@@ -45,7 +45,9 @@ app.use('/api/v1/cart', cartRouter);
 app.use('/api/v1/mealplan', mealPlanRouter);
 
 // errorHandler muss NACH allen Routen stehen, sonst fängt er nichts.
-app.use('*splat', (req, res) => res.status(404).json({ message: 'Not Found' }));
+app.use('*splat', (req, res) =>
+    res.status(404).json({ message: 'Nicht gefunden' }),
+);
 app.use(errorHandler);
 
 export default app;

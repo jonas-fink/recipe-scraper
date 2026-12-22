@@ -15,7 +15,13 @@ const fileUploadHandler: RequestHandler = (req, res, next) => {
 
     form.parse(req, (err, _fields, files) => {
         if (err) {
-            next(new Error(err.message, { cause: { status: 400 } }));
+            const tooBig = /maxFileSize/i.test(err.message);
+            next(
+                new Error(
+                    tooBig ? 'Bild zu groß (max. 5 MB)' : 'Ungültiger Upload',
+                    { cause: { status: tooBig ? 413 : 400 } },
+                ),
+            );
             return;
         }
         const file = files.image;

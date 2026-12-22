@@ -30,7 +30,9 @@ export const create: RequestHandler = async (req, res) => {
     // ponytail: sourceUrl is the recipe identity — no two library copies of the same source
     const { sourceUrl } = req.body as { sourceUrl: string };
     if (await Recipe.exists({ userId: req.userId, sourceUrl })) {
-        res.status(409).json({ message: 'Recipe already in your library' });
+        res.status(409).json({
+            message: 'Rezept ist bereits in deiner Bibliothek',
+        });
         return;
     }
     const saved = await Recipe.create({
@@ -56,7 +58,7 @@ export const getOne: RequestHandler = async (req, res) => {
         userId: req.userId,
     });
     if (!recipe) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
     res.json({ data: recipe });
@@ -69,7 +71,7 @@ export const communityOne: RequestHandler = async (req, res) => {
         isPublished: true,
     }).populate('userId', 'name');
     if (!recipe) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
     res.json({ data: recipe });
@@ -84,7 +86,7 @@ export const update: RequestHandler = async (req, res) => {
             userId: req.userId,
         });
         if (!recipe) {
-            res.status(404).json({ message: 'Recipe not found' });
+            res.status(404).json({ message: 'Rezept nicht gefunden' });
             return;
         }
         const dup = await Recipe.exists({
@@ -94,7 +96,8 @@ export const update: RequestHandler = async (req, res) => {
         });
         if (dup) {
             res.status(409).json({
-                message: 'This recipe is already published to the community',
+                message:
+                    'Dieses Rezept ist bereits in der Community veröffentlicht',
             });
             return;
         }
@@ -105,7 +108,7 @@ export const update: RequestHandler = async (req, res) => {
         { returnDocument: 'after' },
     );
     if (!updated) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
     communityCache = null; // publish/favorite may change the community list
@@ -119,7 +122,7 @@ export const remove: RequestHandler = async (req, res) => {
         userId: req.userId,
     });
     if (!deleted) {
-        res.status(404).json({ message: 'Recipe not found' });
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
     await deleteImageIfUnused(deleted.imageUrl, req.userId!);
@@ -142,7 +145,7 @@ const deleteImageIfUnused = async (
 export const uploadImage: RequestHandler = async (req, res) => {
     const path = res.locals.uploadPath as string | undefined;
     if (!path) {
-        res.status(400).json({ message: 'No image uploaded' });
+        res.status(400).json({ message: 'Kein Bild hochgeladen' });
         return;
     }
     try {
@@ -151,7 +154,7 @@ export const uploadImage: RequestHandler = async (req, res) => {
             userId: req.userId,
         });
         if (!recipe) {
-            res.status(404).json({ message: 'Recipe not found' });
+            res.status(404).json({ message: 'Rezept nicht gefunden' });
             return;
         }
         const result = await getCloudinary()
@@ -162,7 +165,7 @@ export const uploadImage: RequestHandler = async (req, res) => {
                 allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'avif'],
             })
             .catch(() => {
-                throw new Error('Image upload failed', {
+                throw new Error('Bild-Upload fehlgeschlagen', {
                     cause: { status: 400 },
                 });
             });

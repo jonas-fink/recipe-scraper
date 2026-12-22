@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { ApiError } from '../utils/api';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
     ArrowLeft,
@@ -51,7 +52,7 @@ const RecipeDetail = () => {
             .catch((e) => {
                 if (ctrl.signal.aborted) return;
                 setRecipe(null); // 404 → „nicht gefunden“-Ansicht
-                if ((e as Error).message !== 'Recipe not found')
+                if ((e as ApiError).status !== 404)
                     setError((e as Error).message);
             })
             .finally(() => !ctrl.signal.aborted && setLoading(false));

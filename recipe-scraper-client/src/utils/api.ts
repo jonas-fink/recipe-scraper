@@ -11,6 +11,15 @@ export function getAccessToken(): string | null {
     return accessToken;
 }
 
+/** Fehler mit HTTP-Status — Seiten prüfen den Status, nicht den Meldungstext. */
+export class ApiError extends Error {
+    status: number;
+    constructor(message: string, status: number) {
+        super(message);
+        this.status = status;
+    }
+}
+
 let refreshPromise: Promise<boolean> | null = null;
 
 export function tryRefresh(): Promise<boolean> {
@@ -62,7 +71,7 @@ async function request<T>(
 
     if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body?.message ?? `HTTP ${res.status}`);
+        throw new ApiError(body?.message ?? `HTTP ${res.status}`, res.status);
     }
 
     if (res.status === 204) return undefined as T;

@@ -6,7 +6,7 @@ import type { RequestHandler } from 'express';
 const sameOrigin: RequestHandler = (req, res, next) => {
     const origin = req.headers.origin;
     if (origin && origin !== process.env.CLIENT_URL) {
-        res.status(403).json({ message: 'Origin not allowed' });
+        res.status(403).json({ message: 'Herkunft nicht erlaubt' });
         return;
     }
     next();

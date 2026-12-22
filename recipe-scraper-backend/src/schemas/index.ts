@@ -1,3 +1,4 @@
+export { formatZodError } from './zodError.ts';
 export {
     recipeSchema,
     ingredientSchema,

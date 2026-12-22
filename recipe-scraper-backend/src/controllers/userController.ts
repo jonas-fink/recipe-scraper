@@ -15,7 +15,7 @@ export const updateUser: RequestHandler<
 > = async (req, res) => {
     const user = await User.findById(req.params.id);
     if (!user) {
-        res.status(404).json({ message: 'User not found' });
+        res.status(404).json({ message: 'Benutzer nicht gefunden' });
         return;
     }
 
@@ -26,7 +26,9 @@ export const updateUser: RequestHandler<
         if (normalized !== user.email) {
             const taken = await User.findOne({ email: normalized });
             if (taken) {
-                res.status(409).json({ message: 'Email already in use' });
+                res.status(409).json({
+                    message: 'E-Mail-Adresse wird bereits verwendet',
+                });
                 return;
             }
             user.email = normalized;
@@ -48,12 +50,14 @@ export const updateUser: RequestHandler<
 export const deleteUser: RequestHandler<{ id: string }> = async (req, res) => {
     const user = await User.findById(req.params.id);
     if (!user) {
-        res.status(404).json({ message: 'User not found' });
+        res.status(404).json({ message: 'Benutzer nicht gefunden' });
         return;
     }
 
     if (user.id === req.userId) {
-        res.status(400).json({ message: 'Own Account cannot be deleted.' });
+        res.status(400).json({
+            message: 'Eigenes Konto kann nicht gelöscht werden',
+        });
         return;
     }
 
