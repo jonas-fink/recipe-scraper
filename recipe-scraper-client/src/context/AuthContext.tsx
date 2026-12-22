@@ -3,7 +3,6 @@ import {
     useCallback,
     useContext,
     useEffect,
-    useRef,
     useState,
 } from 'react';
 import { useNavigate } from 'react-router';
@@ -31,6 +30,8 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+// ponytail: Hook bleibt neben dem Provider; Fast-Refresh lädt diese Datei dann komplett neu.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextValue {
     const ctx = useContext(AuthContext);
     if (!ctx) throw new Error('useAuth has to be used within <AuthProvider>');
@@ -41,7 +42,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
-    const logoutRef = useRef<() => Promise<void> | undefined>(undefined);
 
     useEffect(() => {
         let cancelled = false;
@@ -99,13 +99,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     }, [navigate]);
 
-    logoutRef.current = logout;
-
     useEffect(() => {
-        const handler = () => logoutRef.current?.();
+        const handler = () => void logout();
         window.addEventListener('auth:logout', handler);
         return () => window.removeEventListener('auth:logout', handler);
-    }, []);
+    }, [logout]);
 
     return (
         <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
