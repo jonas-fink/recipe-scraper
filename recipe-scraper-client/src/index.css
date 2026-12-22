@@ -178,6 +178,51 @@
     }
 }
 
+/* Kochmodus: neuer Schritt fliegt aus Blätterrichtung ein (--dir: 1 vor, -1 zurück).
+   Kein Exit → schnelles Tippen wird nie ausgebremst. Dieselbe Transition lässt einen
+   nicht weit genug gewischten Schritt zurückschnappen. */
+@utility step-enter {
+    transition:
+        opacity 220ms var(--ease-out),
+        translate 220ms var(--ease-out);
+    @starting-style {
+        opacity: 0;
+        translate: calc(var(--dir, 1) * 16px) 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @starting-style {
+            translate: none;
+        }
+    }
+}
+
+/* Kochmodus fertig: Karte springt leicht auf, dann zeichnet sich der Haken (seltener Moment). */
+@utility cook-done {
+    transition:
+        opacity 300ms var(--ease-out),
+        scale 300ms var(--ease-out);
+    @starting-style {
+        opacity: 0;
+        scale: 0.96;
+    }
+    & .cook-check {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 0;
+        transition: stroke-dashoffset 400ms var(--ease-out) 150ms;
+        @starting-style {
+            stroke-dashoffset: 1;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @starting-style {
+            scale: none;
+        }
+        & .cook-check {
+            transition: none;
+        }
+    }
+}
+
 /* Kleine Großbuchstaben-Labels in Mono (ZUTATEN, DINNER · 25 MIN …) */
 @utility label-mono {
     font-family: var(--font-mono);
