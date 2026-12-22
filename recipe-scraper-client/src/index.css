@@ -287,3 +287,171 @@
     color: var(--color-bg);
     font-weight: 700;
 }
+
+/* ── Landing (logged-out Startseite) ──────────────────────────────────────────
+   Ruhezustand = Endzustand; bewegt wird nur bei no-preference. --i staffelt Elemente. */
+
+/* Sektionen blenden beim Reinscrollen ein — scroll-driven, kein JS. Ohne Support: sofort sichtbar. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .reveal {
+            animation: landing-reveal linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 60%;
+        }
+    }
+}
+@keyframes landing-reveal {
+    from {
+        opacity: 0;
+        translate: 0 24px;
+    }
+}
+
+.landing-type {
+    overflow: hidden;
+    white-space: nowrap;
+    border-right: 2px solid var(--color-primary);
+    padding-right: 2px;
+}
+.landing-mark {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+    color: var(--color-text);
+}
+/* Einkaufsliste: --k zählt auf der Liste hoch, Zeile --i ist abgehakt, sobald --k > --i + 1.
+   Ein Zähler statt Delays pro Zeile → alle Zeilen setzen gemeinsam zurück. */
+@property --k {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 99;
+}
+.landing-check {
+    --on: clamp(0, (var(--k) - var(--i) - 1) * 6, 1);
+}
+.landing-check .landing-box {
+    background: color-mix(in srgb, var(--color-primary) calc(var(--on) * 100%), transparent);
+    border-color: color-mix(in srgb, var(--color-primary) calc(var(--on) * 100%), var(--color-border-strong));
+    color: color-mix(in srgb, var(--color-bg) calc(var(--on) * 100%), transparent);
+}
+.landing-check .landing-name {
+    text-decoration: line-through;
+    color: color-mix(in srgb, var(--color-text-muted) calc(var(--on) * 100%), var(--color-text));
+    text-decoration-color: color-mix(in srgb, var(--color-text-muted) calc(var(--on) * 100%), transparent);
+}
+/* Kochmodus-Mockup: ohne Bewegung nur der erste Schritt */
+.landing-cook:not(:first-child) {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .landing-type {
+        width: 0;
+        animation:
+            landing-type 5s steps(23) infinite,
+            landing-caret 0.8s steps(1) infinite;
+    }
+    .landing-mark {
+        animation: landing-mark 5s var(--ease-out) infinite;
+        animation-delay: calc(var(--i) * 0.25s);
+    }
+    .landing-row {
+        animation: landing-row 5s var(--ease-out) infinite;
+        animation-delay: calc(var(--i) * 0.15s);
+    }
+    .landing-cart {
+        animation: landing-cart 8s linear infinite;
+    }
+    .landing-cook {
+        opacity: 0;
+        animation: landing-cook 9s var(--ease-out) infinite;
+        animation-delay: calc(var(--i) * 3s);
+    }
+    .landing-drop-item {
+        animation: landing-drop 4s var(--ease-out) infinite;
+    }
+}
+
+@keyframes landing-type {
+    0% {
+        width: 0;
+    }
+    50%,
+    100% {
+        width: 24ch;
+    }
+}
+@keyframes landing-caret {
+    50% {
+        border-color: transparent;
+    }
+}
+@keyframes landing-mark {
+    0%,
+    10% {
+        background: transparent;
+        color: inherit;
+    }
+    90%,
+    100% {
+        background: transparent;
+        color: inherit;
+    }
+}
+@keyframes landing-row {
+    0%,
+    8% {
+        opacity: 0;
+        translate: 0 6px;
+    }
+    18%,
+    85% {
+        opacity: 1;
+        translate: 0;
+    }
+    95%,
+    100% {
+        opacity: 0;
+    }
+}
+@keyframes landing-cart {
+    from {
+        --k: 0;
+    }
+    to {
+        --k: 8;
+    }
+}
+@keyframes landing-cook {
+    0% {
+        opacity: 0;
+        translate: 16px 0;
+    }
+    4%,
+    30% {
+        opacity: 1;
+        translate: 0;
+    }
+    34%,
+    100% {
+        opacity: 0;
+        translate: -16px 0;
+    }
+}
+@keyframes landing-drop {
+    0%,
+    15% {
+        opacity: 0;
+        translate: 0 -10px;
+        scale: 1.05;
+    }
+    30%,
+    85% {
+        opacity: 1;
+        translate: 0;
+        scale: 1;
+    }
+    100% {
+        opacity: 0;
+    }
+}
