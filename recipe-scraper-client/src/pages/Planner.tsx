@@ -412,6 +412,7 @@ const Planner = () => {
                     if (e.target === modalRef.current) modalRef.current?.close();
                 }}
                 aria-labelledby="planner-pick-title"
+                data-sheet
                 className="mx-auto mt-auto mb-0 hidden max-h-[85vh] w-full max-w-lg flex-col gap-3.5 rounded-t-xl border-t border-border-strong bg-surface px-5 pt-3 pb-7 text-text open:flex backdrop:bg-black/60 md:m-auto md:rounded-xl md:border"
             >
                 <span

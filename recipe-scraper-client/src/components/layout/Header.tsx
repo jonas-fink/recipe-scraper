@@ -175,7 +175,7 @@ const Header = () => {
                 {pasteOpen && (
                     <div
                         id="paste-panel"
-                        className="border-b border-border bg-surface px-4 py-3 md:px-8"
+                        className="enter-down border-b border-border bg-surface px-4 py-3 md:px-8"
                     >
                         <PasteForm onDone={() => setPasteOpen(false)} />
                     </div>
