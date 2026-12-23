@@ -251,7 +251,8 @@ export const uploadImage: RequestHandler = async (req, res) => {
                 resource_type: 'image',
                 allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'avif'],
             })
-            .catch(() => {
+            .catch((err) => {
+                console.error('Cloudinary upload failed:', err); // sonst unsichtbar
                 throw new Error('Bild-Upload fehlgeschlagen', {
                     cause: { status: 400 },
                 });

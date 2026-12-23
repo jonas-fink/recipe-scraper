@@ -1,4 +1,3 @@
-import logo from '/src/assets/redukt-mark.svg';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router';
@@ -238,7 +237,22 @@ const Header = () => {
             to={user ? '/library' : '/'}
             className="flex items-center gap-2.5 text-text"
         >
-            <img src={logo} width={32} height={32} alt="" />
+            {/* ponytail: inline statt <img>, damit das Logo der Akzentfarbe folgt */}
+            <svg
+                viewBox="0 0 64 64"
+                width={32}
+                height={32}
+                aria-hidden
+                className="text-bg"
+            >
+                <rect width="64" height="64" rx="16" className="fill-primary" />
+                <path
+                    fill="currentColor"
+                    fillRule="evenodd"
+                    d="M18 14h19a10.5 10.5 0 0 1 0 21H25v13.5a1.5 1.5 0 0 1-1.5 1.5H18a1.5 1.5 0 0 1-1.5-1.5v-33A1.5 1.5 0 0 1 18 14Zm7 7.2v6.6h8.7a3.3 3.3 0 0 0 0-6.6H25Z"
+                />
+                <path fill="currentColor" d="M28 37.4h9.8L47.5 50h-9.8L28 37.4Z" />
+            </svg>
             <span className="text-xl font-bold tracking-tight">Redukt</span>
         </Link>
     );
