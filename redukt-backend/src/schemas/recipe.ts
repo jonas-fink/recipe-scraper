@@ -52,5 +52,12 @@ export const updateRecipeSchema = recipeSchema.partial().extend({
     isFavorite: z.boolean().optional(),
 });
 
+const score = z.number().int().min(1).max(5);
+// Teilbewertung erlaubt: jede Achse wird einzeln angetippt.
+export const rateSchema = z
+    .strictObject({ taste: score, difficulty: score, nutrition: score })
+    .partial()
+    .refine((o) => Object.keys(o).length > 0, 'Keine Bewertung angegeben');
+
 export type Recipe = z.infer<typeof recipeSchema>;
 export type Ingredient = z.infer<typeof ingredientSchema>;

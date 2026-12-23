@@ -72,17 +72,96 @@ export const getOne: RequestHandler = async (req, res) => {
     res.json({ data: recipe });
 };
 
+type Score = { taste?: number; difficulty?: number; nutrition?: number };
+type RatingEntry = Score & { userId: unknown };
+const AXES = ['taste', 'difficulty', 'nutrition'] as const;
+
+/** Rohe Bewertungen → Durchschnitte (1 Nachkommastelle); `mine` nur für Einzelansicht. */
+const summarize = (ratings: RatingEntry[], userId?: string) => {
+    const avg = (k: keyof Score) => {
+        const v = ratings.flatMap((r) => r[k] ?? []);
+        return v.length
+            ? Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 10) / 10
+            : null;
+    };
+    const mine = userId
+        ? ratings.find((r) => String(r.userId) === userId)
+        : undefined;
+    return {
+        count: ratings.length,
+        taste: avg('taste'),
+        difficulty: avg('difficulty'),
+        nutrition: avg('nutrition'),
+        ...(userId && {
+            mine: mine
+                ? Object.fromEntries(AXES.map((k) => [k, mine[k] ?? null]))
+                : null,
+        }),
+    };
+};
+
+const withRating = (
+    doc: { toJSON(): Record<string, unknown> },
+    userId?: string,
+) => {
+    const { ratings = [], ...recipe } = doc.toJSON() as {
+        ratings?: RatingEntry[];
+    };
+    return { ...recipe, rating: summarize(ratings, userId) };
+};
+
+const findPublished = (id: unknown) =>
+    Recipe.findOne({ _id: id, isPublished: true })
+        .select('+ratings')
+        .populate('userId', 'name');
+
 /** GET /api/v1/recipes/community/:id — ein veröffentlichtes Rezept. */
 export const communityOne: RequestHandler = async (req, res) => {
-    const recipe = await Recipe.findOne({
-        _id: req.params.id,
-        isPublished: true,
-    }).populate('userId', 'name');
+    const recipe = await findPublished(req.params.id);
     if (!recipe) {
         res.status(404).json({ message: 'Rezept nicht gefunden' });
         return;
     }
-    res.json({ data: recipe });
+    res.json({ data: withRating(recipe, req.userId) });
+};
+
+/** PUT /api/v1/recipes/community/:id/rating — eigene Bewertung setzen/ändern. */
+export const rate: RequestHandler = async (req, res) => {
+    const recipe = await Recipe.findOne({
+        _id: req.params.id,
+        isPublished: true,
+    });
+    if (!recipe) {
+        res.status(404).json({ message: 'Rezept nicht gefunden' });
+        return;
+    }
+    if (String(recipe.userId) === req.userId) {
+        res.status(403).json({
+            message: 'Eigene Rezepte kannst du nicht bewerten',
+        });
+        return;
+    }
+    // Atomar: angegebene Achsen in die vorhandene Bewertung mergen, sonst anhängen
+    // (nie doppelt pro Nutzer).
+    const entry = { userId: req.userId, ...req.body };
+    const replaced = await Recipe.updateOne(
+        { _id: recipe._id, 'ratings.userId': req.userId },
+        {
+            $set: Object.fromEntries(
+                Object.entries(req.body).map(([k, v]) => [`ratings.$.${k}`, v]),
+            ),
+        },
+    );
+    if (!replaced.matchedCount)
+        await Recipe.updateOne(
+            { _id: recipe._id, 'ratings.userId': { $ne: req.userId } },
+            { $push: { ratings: entry } },
+        );
+    communityCache = null;
+    const fresh = await Recipe.findById(recipe._id).select('+ratings');
+    res.json({
+        data: summarize((fresh?.ratings ?? []) as RatingEntry[], req.userId),
+    });
 };
 
 /** PATCH /api/v1/recipes/:id — eigene Rezept-Metadaten aktualisieren. */
@@ -198,11 +277,14 @@ export const community: RequestHandler = async (_req, res) => {
         res.json({ data: communityCache.data });
         return;
     }
-    const recipes = await Recipe.find({ isPublished: true })
-        .populate('userId', 'name')
-        .sort({ createdAt: -1 })
-        // ponytail: feste Obergrenze statt Pagination; Cursor-Pagination, wenn die Community wächst.
-        .limit(200);
+    const recipes = (
+        await Recipe.find({ isPublished: true })
+            .select('+ratings')
+            .populate('userId', 'name')
+            .sort({ createdAt: -1 })
+            // ponytail: feste Obergrenze statt Pagination; Cursor-Pagination, wenn die Community wächst.
+            .limit(200)
+    ).map((r) => withRating(r));
     communityCache = { data: recipes, expires: Date.now() + COMMUNITY_TTL_MS };
     res.json({ data: recipes });
 };

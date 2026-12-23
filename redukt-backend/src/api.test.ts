@@ -186,6 +186,45 @@ try {
         'unveröffentlicht',
     );
 
+    // --- Community-Bewertung: eine pro Nutzer, nicht fürs eigene Rezept
+    const rateIt = (token: string, body: unknown) =>
+        call(`/recipes/community/${id}/rating`, { method: 'PUT', token, body });
+    const stars = { taste: 4, difficulty: 2, nutrition: 3 };
+    assert.equal((await rateIt(b.token, stars)).status, 404, 'unveröffentlicht');
+    await call(`/recipes/${id}`, {
+        method: 'PATCH',
+        token: a.token,
+        body: { isPublished: true },
+    });
+    assert.equal((await rateIt(a.token, stars)).status, 403, 'eigenes Rezept');
+    assert.equal(
+        (await rateIt(b.token, { ...stars, taste: 6 })).status,
+        400,
+    );
+    assert.equal((await rateIt(b.token, {})).status, 400);
+    await rateIt(b.token, stars);
+    const rated = await rateIt(b.token, { taste: 5 }); // Teilbewertung mergt
+    assert.deepEqual(rated.json.data, {
+        count: 1,
+        taste: 5,
+        difficulty: 2,
+        nutrition: 3,
+        mine: { taste: 5, difficulty: 2, nutrition: 3 },
+    });
+    const listed = await call('/recipes/community', { token: a.token });
+    const card = listed.json.data.find((r: { _id: string }) => r._id === id);
+    assert.equal(card.rating.taste, 5);
+    assert.equal(card.ratings, undefined, 'Rohdaten bleiben intern');
+    assert.equal(
+        (await call(`/recipes/${id}`, { token: a.token })).json.data.ratings,
+        undefined,
+    );
+    await call(`/recipes/${id}`, {
+        method: 'PATCH',
+        token: a.token,
+        body: { isPublished: false },
+    });
+
     // Upload auf fremdes Rezept: 404 vor jedem Cloudinary-Call
     const form = new FormData();
     form.append(

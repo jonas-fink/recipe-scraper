@@ -35,7 +35,9 @@ const Community = () => {
 
     return (
         <div className="flex w-full max-w-6xl flex-col gap-4 px-5 py-6">
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Community</h1>
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+                Community
+            </h1>
             <SearchBar query={query} onChange={setQuery} />
             <CategoryTabs value={activeFilter} onChange={setActiveFilter} />
 
@@ -82,6 +84,19 @@ const Community = () => {
                                     .filter(Boolean)
                                     .join(' · ')}
                             </span>
+                            {(r.cookTimeMinutes != null ||
+                                r.rating?.taste != null) && (
+                                <span className="label-mono -mt-1 truncate">
+                                    {[
+                                        r.rating?.taste != null &&
+                                            `★ ${r.rating.taste.toFixed(1)} (${r.rating.count})`,
+                                        r.cookTimeMinutes != null &&
+                                            `${r.cookTimeMinutes} min`,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                </span>
+                            )}
                         </Link>
                     ))}
                 </div>

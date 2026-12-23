@@ -5,9 +5,13 @@ import {
     getCommunityRecipe,
     listRecipes,
     addCommunityRecipeToLibrary,
+    rateRecipe,
+    RATING_AXES,
+    type RatingAxis,
     type Recipe,
 } from '../api/recipes';
-import { ArrowLeft, Check, Globe, Plus } from 'lucide-react';
+import { ArrowLeft, Check, Globe, Plus, Star } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { toast } from 'sonner';
 import RecipeView from '../components/RecipeView';
 import BrandGlyph from '../components/shared/BrandGlyph';
@@ -18,6 +22,7 @@ const authorName = (userId: Recipe['userId']): string =>
 
 const CommunityDetail = () => {
     const { id } = useParams();
+    const { user } = useAuth();
     const navigate = useNavigate();
     const [recipe, setRecipe] = useState<Recipe | null>(null);
     const [loading, setLoading] = useState(true);
@@ -63,7 +68,9 @@ const CommunityDetail = () => {
                 action: {
                     label: 'Öffnen',
                     onClick: () =>
-                        navigate(copy._id ? `/library/${copy._id}` : '/library'),
+                        navigate(
+                            copy._id ? `/library/${copy._id}` : '/library',
+                        ),
                 },
             });
         } catch (e) {
@@ -72,6 +79,33 @@ const CommunityDetail = () => {
             });
         } finally {
             setSaving(false);
+        }
+    };
+
+    // Optimistisch: Stern sofort setzen, Server-Durchschnitte übernehmen, bei Fehler zurück.
+    const rate = async (key: RatingAxis, value: number) => {
+        if (!recipe?._id || !recipe.rating) return;
+        const prev = recipe.rating;
+        const mine = prev.mine ?? {
+            taste: null,
+            difficulty: null,
+            nutrition: null,
+        };
+        setRecipe(
+            (r) =>
+                r && {
+                    ...r,
+                    rating: { ...prev, mine: { ...mine, [key]: value } },
+                },
+        );
+        try {
+            const rating = await rateRecipe(recipe._id, { [key]: value });
+            setRecipe((r) => r && { ...r, rating });
+        } catch (e) {
+            setRecipe((r) => r && { ...r, rating: prev });
+            toast.error('Bewertung fehlgeschlagen', {
+                description: (e as Error).message,
+            });
         }
     };
 
@@ -87,6 +121,8 @@ const CommunityDetail = () => {
         );
 
     const done = saved || alreadyInLibrary;
+    const own =
+        typeof recipe.userId === 'object' && recipe.userId._id === user?.id;
     const iconButton =
         'flex size-11 items-center justify-center rounded-md border border-border bg-surface text-text hover:border-border-strong';
 
@@ -125,7 +161,80 @@ const CommunityDetail = () => {
                 </div>
             )}
 
-            <RecipeView recipe={recipe} byline={`von ${authorName(recipe.userId)}`} />
+            <RecipeView
+                recipe={recipe}
+                byline={`von ${authorName(recipe.userId)}`}
+            />
+
+            {recipe.rating && (
+                <section
+                    aria-labelledby="rating-heading"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 md:max-w-xl"
+                >
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h2 id="rating-heading" className="font-bold">
+                            Bewertung
+                        </h2>
+                        <span className="label-mono">
+                            {recipe.rating.count === 1
+                                ? '1 Bewertung'
+                                : `${recipe.rating.count} Bewertungen`}
+                        </span>
+                    </div>
+                    <p className="text-xs text-text-muted">
+                        {own
+                            ? 'Dein Rezept – bewerten können es die anderen.'
+                            : 'Mehr Sterne = leckerer, aufwendiger, nahrhafter.'}
+                    </p>
+                    {RATING_AXES.map(({ key, label }) => {
+                        const avg = recipe.rating![key];
+                        const mine = recipe.rating!.mine?.[key] ?? 0;
+                        return (
+                            <div
+                                key={key}
+                                className="flex flex-wrap items-center gap-x-3"
+                            >
+                                <span className="w-28 text-sm">{label}</span>
+                                <span className="label-mono ml-auto md:order-last">
+                                    {avg == null ? '–' : `Ø ${avg.toFixed(1)}`}
+                                </span>
+                                {!own && (
+                                    <div
+                                        role="group"
+                                        aria-label={label}
+                                        className="flex basis-full md:basis-auto"
+                                    >
+                                        {[1, 2, 3, 4, 5].map((n) => (
+                                            <button
+                                                key={n}
+                                                onClick={() => rate(key, n)}
+                                                aria-label={`${label}: ${n} von 5`}
+                                                aria-pressed={mine === n}
+                                                className={`flex size-11 cursor-pointer items-center justify-center ${
+                                                    n <= mine
+                                                        ? 'text-primary'
+                                                        : 'text-text-subtle hover:text-text-muted'
+                                                }`}
+                                            >
+                                                <Star
+                                                    size={22}
+                                                    strokeWidth={1.5}
+                                                    fill={
+                                                        n <= mine
+                                                            ? 'currentColor'
+                                                            : 'none'
+                                                    }
+                                                    aria-hidden
+                                                />
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </section>
+            )}
 
             {error && (
                 <p role="alert" className="text-danger">
