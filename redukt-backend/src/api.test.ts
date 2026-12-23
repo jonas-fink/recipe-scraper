@@ -261,6 +261,73 @@ try {
         [500],
     );
 
+    // --- MCP: Token-Auth, Tools nur auf eigene Rezepte
+    const { hashMcpToken, newMcpToken } = await import('./mcp.ts');
+    const mcpToken = newMcpToken();
+    await mongoose
+        .model('User')
+        .updateOne(
+            { email: 'b@test.de' },
+            { mcpTokenHash: hashMcpToken(mcpToken) },
+        );
+    const mcp = async (name: string, args: object, token = mcpToken) => {
+        const res = await fetch(`${base}/mcp`, {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                accept: 'application/json, text/event-stream',
+                authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'tools/call',
+                params: { name, arguments: args },
+            }),
+        });
+        if (res.status !== 200) return { status: res.status };
+        const { result } = (await res.json()) as {
+            result: { isError?: boolean; content: { text: string }[] };
+        };
+        const text = result.content[0].text;
+        return {
+            status: 200,
+            isError: !!result.isError,
+            data: result.isError ? text : JSON.parse(text),
+        };
+    };
+    assert.equal((await mcp('list_recipes', {}, 'rdk_falsch')).status, 401);
+    const made = await mcp('create_recipe', {
+        title: 'Chat-Curry',
+        ingredients: [{ name: 'Reis', amount: 200, unit: 'g' }],
+        instructions: ['Kochen'],
+        category: 'Dinner',
+        cookTimeMinutes: 30,
+        servings: 2,
+    });
+    assert.equal(made.isError, false);
+    assert.match(made.data.sourceUrl, /^mcp:\/\//);
+    const patched = await mcp('update_recipe', {
+        id: made.data._id,
+        servings: 4,
+    });
+    assert.equal(patched.data.servings, 4);
+    assert.equal(patched.data.title, 'Chat-Curry');
+    const found = await mcp('list_recipes', { query: 'curry' });
+    assert.deepEqual(
+        found.data.map((r: { title: string }) => r.title),
+        ['Chat-Curry'],
+    );
+    assert.equal(
+        (await mcp('get_recipe', { id })).isError,
+        true,
+        'fremdes Rezept',
+    );
+    assert.equal(
+        (await mcp('update_recipe', { id, title: 'x' })).isError,
+        true,
+    );
+
     // --- SSRF über die API
     assert.equal(
         (

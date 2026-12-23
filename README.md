@@ -190,6 +190,7 @@ Two packages, one repo:
 | `GET`                         | `/recipes/community` · `/community/:id`   | `protect` (published recipes), list cached 60s              |
 | `POST` `GET` `PATCH` `DELETE` | `/recipes` · `/recipes/:id`               | `protect`, scoped to `userId`                               |
 | `POST`                        | `/recipes/:id/image`                      | `protect` → formidable → Cloudinary                         |
+| `POST`                        | `/mcp`                                    | MCP (Streamable HTTP, stateless), personal `rdk_` token     |
 | `GET` `POST` `PUT`            | `/cart`                                   | `protect`, scoped to `userId` (add merges quantities)       |
 | `GET` `POST` `PATCH` `DELETE` | `/mealplan` · `/mealplan/:id`             | `protect`, scoped to `userId`; `GET ?from=&to=` (ISO dates) |
 | —                             | `/auth`, `/user`                          | register / login / refresh (rotating) / logout, email & password change, user management |
@@ -237,6 +238,17 @@ docker run -d -p 3000:3000 --env-file redukt.env ghcr.io/jonas-fink/redukt:lates
 ```
 
 `redukt.env` holds the same variables as `redukt-backend/.env.example` (leave out `NODE_ENV` and `PORT`, the image sets them). Set `CLIENT_URL` to the URL you open the app at. The image bundles `yt-dlp` and Node; MongoDB, Gemini and Cloudinary stay external. The instance is private by default: closed sign-ups, a login wall for extraction and the community feed, `noindex` headers and a `robots.txt`.
+
+### Connecting a chat model (MCP)
+
+`POST /api/v1/mcp` is an MCP server with the tools `list_recipes`, `get_recipe`, `create_recipe` and `update_recipe`, scoped to one user. Create a personal token (it is printed once; running it again replaces the old one):
+
+```bash
+npm run mcp-token -- you@example.com                                  # local, in redukt-backend
+docker exec <container> node dist/scripts/mcpToken.js you@example.com  # self-hosted
+```
+
+Then add `https://<your-instance>/api/v1/mcp` as a remote MCP server in your client, with the header `Authorization: Bearer rdk_…`.
 
 ---
 
