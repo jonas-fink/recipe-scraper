@@ -33,6 +33,8 @@
     /* Motion: kräftige ease-out-Kurven, iOS-artige Sheet-Kurve */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    /* Feder mit leichtem Überschwingen (Dock-Icon) */
+    --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* Bewegung auf dem Bildschirm (Tab-Unterstrich) */
 
     /* Typography */
@@ -192,15 +194,6 @@
         opacity: 1;
         translate: 0 0;
         transition-delay: 60ms;
-    }
-    /* Mobil-Variante: klappt über dem Dock von unten auf. */
-    @media (prefers-reduced-motion: no-preference) {
-        &[data-from='bottom']:not([data-open='true']) {
-            clip-path: inset(100% 0 0 0 round var(--radius-md));
-        }
-        &[data-from='bottom']:not([data-open='true']) > * {
-            translate: 0 8px;
-        }
     }
     /* Weniger Bewegung: nur überblenden. */
     @media (prefers-reduced-motion: reduce) {
@@ -489,5 +482,131 @@
     }
     100% {
         opacity: 0;
+    }
+}
+
+/* Mobil-Dock (Header.tsx → MobileDock): der Rezept-Button morpht ins Link-Feld.
+   Geometrie: .dock-morph ist 84px hoch (h-21), unten liegt die 60px-Pill des Docks,
+   oben ragt der 60px-Button 24px darüber. Der Button teilt sich: die dunkle Form wächst
+   zur Pill, das + dreht nach links zum ×, der Lime-Kreis gleitet nach rechts zum →. Öffnen: lang + weich (ease-drawer),
+   Icon federt; Schließen: kurz, ohne Überschwingen. Alles unterbrechbar (Transitions). */
+.dock-morph {
+    clip-path: inset(0 calc(50% - 30px) 24px calc(50% - 30px) round 30px);
+    background-color: var(--color-surface);
+    transition: clip-path 260ms var(--ease-out);
+}
+[data-open='true'] .dock-morph {
+    clip-path: inset(24px 0 0 0 round 30px);
+    transition: clip-path 520ms var(--ease-drawer);
+}
+
+.dock-blob {
+    transition:
+        translate 260ms var(--ease-out),
+        scale 260ms var(--ease-out);
+    & svg {
+        opacity: 0;
+        transition: opacity 80ms ease;
+    }
+}
+[data-open='true'] .dock-blob {
+    /* Zur rechten Rundung: Mitte bei 100vw − 12px Rand − 28px. */
+    translate: calc(50vw - 40px) 24px;
+    scale: 0.733;
+    transition:
+        translate 560ms var(--ease-drawer) 30ms,
+        scale 560ms var(--ease-drawer) 30ms;
+    & svg {
+        opacity: 1;
+        transition: opacity 200ms ease 260ms;
+    }
+}
+
+.dock-fab {
+    color: var(--color-bg);
+    transition:
+        translate 260ms var(--ease-out),
+        scale 260ms var(--ease-out),
+        color 200ms ease;
+    & svg {
+        transition: rotate 260ms var(--ease-out);
+    }
+}
+[data-open='true'] .dock-fab {
+    /* Zur linken Rundung der Pill: Mitte bei 12px Rand + 30px. */
+    translate: calc(42px - 50vw) 24px;
+    scale: 0.8;
+    color: var(--color-text-muted);
+    transition:
+        translate 520ms var(--ease-drawer),
+        scale 520ms var(--ease-drawer),
+        color 240ms ease;
+    & svg {
+        rotate: 135deg;
+        transition: rotate 700ms var(--ease-spring);
+    }
+}
+
+.dock-halo {
+    transition:
+        opacity 200ms ease 60ms,
+        scale 260ms var(--ease-out);
+}
+[data-open='true'] .dock-halo {
+    opacity: 0;
+    scale: 0.6;
+    transition:
+        opacity 150ms ease,
+        scale 300ms var(--ease-out);
+}
+
+/* Tabs weichen nach außen aus; beim Schließen kommen sie leicht verzögert zurück. */
+.dock-tab {
+    transition:
+        opacity 200ms ease 100ms,
+        translate 320ms var(--ease-out) 100ms,
+        color 150ms ease;
+}
+[data-open='true'] .dock-tab {
+    opacity: 0;
+    transition:
+        opacity 150ms ease,
+        translate 260ms var(--ease-out);
+}
+[data-open='true'] .dock-tab[data-side='l'] {
+    translate: -16px 0;
+}
+[data-open='true'] .dock-tab[data-side='r'] {
+    translate: 16px 0;
+}
+
+/* Feldinhalt erst, wenn die Form fast steht. */
+.dock-field {
+    opacity: 0;
+    translate: 0 4px;
+    transition:
+        opacity 100ms ease,
+        translate 100ms ease;
+}
+[data-open='true'] .dock-field {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+        opacity 220ms ease 200ms,
+        translate 320ms var(--ease-out) 200ms;
+}
+
+/* Weniger Bewegung: Formwechsel springt, nur Farben und Deckkraft blenden. */
+@media (prefers-reduced-motion: reduce) {
+    .dock-morph,
+    .dock-blob,
+    .dock-blob svg,
+    .dock-fab,
+    .dock-fab svg,
+    .dock-halo,
+    .dock-tab,
+    .dock-field {
+        /* Positionen springen (translate bleibt, wird nur nicht animiert). */
+        transition-property: opacity, background-color, color !important;
     }
 }
