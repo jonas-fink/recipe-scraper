@@ -6,6 +6,9 @@ import { CircleAlert, CircleCheck, Info } from 'lucide-react';
 import { AuthProvider } from './context/AuthContext.tsx';
 import './index.css';
 import App from './App.tsx';
+import { syncFavicon } from './utils/favicon.ts';
+
+syncFavicon();
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

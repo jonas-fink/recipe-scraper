@@ -15,6 +15,7 @@ import {
     type ChangePasswordFormData,
     type McpTokenFormData,
 } from '../schemas/authSchemas';
+import { syncFavicon } from '../utils/favicon';
 
 // Muss zu den :root[data-accent]-Regeln in index.css passen.
 const ACCENTS = [
@@ -187,6 +188,7 @@ const applyAccent = (key: string) => {
         root.setAttribute('data-accent', key);
         localStorage.setItem('accent', key);
     }
+    syncFavicon();
 };
 
 const AccentPicker = () => {
