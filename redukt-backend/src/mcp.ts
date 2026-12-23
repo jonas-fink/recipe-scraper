@@ -55,24 +55,28 @@ const buildServer = (userId: string) => {
         'list_recipes',
         {
             description:
-                'Listet die Rezepte der Bibliothek (neueste zuerst). Optional nach Titel oder Kategorie filtern.',
+                'Listet die Rezepte der Bibliothek (neueste zuerst). Optional nach Titel, Kategorie oder eigener Liste filtern.',
             inputSchema: {
                 query: z.string().max(200).optional(),
                 category: z.string().max(50).optional(),
+                list: z.string().max(40).optional(),
             },
             annotations: { readOnlyHint: true },
         },
-        async ({ query, category }) => {
+        async ({ query, category, list }) => {
             const q = query?.toLowerCase();
             // ponytail: Filter in JS über die eigene Bibliothek; Mongo-Textindex, falls Bibliotheken groß werden.
             const recipes = await Recipe.find({ userId })
-                .select('title category cookTimeMinutes servings isFavorite')
+                .select(
+                    'title category cookTimeMinutes servings isFavorite lists',
+                )
                 .sort({ createdAt: -1 });
             return json(
                 recipes.filter(
                     (r) =>
                         (!q || r.title.toLowerCase().includes(q)) &&
-                        (!category || r.category === category),
+                        (!category || r.category === category) &&
+                        (!list || r.lists.includes(list)),
                 ),
             );
         },
@@ -96,10 +100,7 @@ const buildServer = (userId: string) => {
         {
             description:
                 'Legt ein Rezept in der Bibliothek an. Ohne sourceUrl gilt es als im Chat erstellt. Kategorien: Breakfast, Lunch, Dinner, Dessert, Snack, Drink, Vegetarian, Vegan.',
-            inputSchema: {
-                ...saveRecipeSchema.shape,
-                sourceUrl: saveRecipeSchema.shape.sourceUrl.optional(),
-            },
+            inputSchema: saveRecipeSchema.shape,
         },
         async ({ sourceUrl = `mcp://${randomUUID()}`, ...recipe }) => {
             if (await Recipe.exists({ userId, sourceUrl }))

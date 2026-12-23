@@ -26,8 +26,22 @@ const LandingPage = () => {
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const [recipe, setRecipe] = useState<Recipe | null>(null);
-    const [source, setSource] = useState('');
+    // ?neu=1 (Bibliothek „+“): leerer Entwurf zum selbst Ausfüllen, ohne Link.
+    const manual = params.has('neu');
+    const [recipe, setRecipe] = useState<Recipe | null>(() =>
+        manual
+            ? {
+                  title: '',
+                  ingredients: [{ name: '', amount: null, unit: null }],
+                  instructions: [''],
+                  sourceUrl: '',
+                  category: null,
+                  cookTimeMinutes: null,
+                  servings: null,
+              }
+            : null,
+    );
+    const [source, setSource] = useState(manual ? 'Eigenes Rezept' : '');
     const lastUrl = useRef(''); // StrictMode ruft Effekte doppelt auf → nicht zweimal extrahieren
 
     const handleExtract = async (url: string) => {
@@ -54,6 +68,10 @@ const LandingPage = () => {
 
     const handleSave = async () => {
         if (!recipe) return;
+        if (!recipe.title.trim()) {
+            toast.error('Bitte gib einen Titel ein');
+            return;
+        }
         setSaving(true);
         try {
             const saved = await saveRecipe(stripBlankRows(recipe));
@@ -93,7 +111,9 @@ const LandingPage = () => {
 
             {user && (
                 <div className="flex w-full max-w-3xl flex-col gap-1">
-                    <h1 className="text-2xl font-bold">Prüfen &amp; speichern</h1>
+                    <h1 className="text-2xl font-bold">
+                        {manual ? 'Neues Rezept' : <>Prüfen &amp; speichern</>}
+                    </h1>
                     <p className="truncate font-mono text-xs text-text-muted">
                         {source}
                     </p>

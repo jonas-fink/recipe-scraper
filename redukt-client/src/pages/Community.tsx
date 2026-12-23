@@ -4,6 +4,9 @@ import { categoryLabel, listCommunity, type Recipe } from '../api/recipes';
 import BrandGlyph from '../components/shared/BrandGlyph';
 import SearchBar from '../components/shared/SearchBar';
 import CategoryTabs from '../components/shared/CategoryTabs';
+import FilterBar from '../components/shared/FilterBar';
+import { useUrlFilters } from '../utils/useUrlFilters';
+import { applyFilters } from '../utils/filter';
 import { ListSkeleton } from '../components/Skeletons';
 
 const authorName = (userId: Recipe['userId']): string =>
@@ -13,8 +16,7 @@ const Community = () => {
     const [recipes, setRecipes] = useState<Recipe[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [query, setQuery] = useState('');
-    const [activeFilter, setActiveFilter] = useState('');
+    const [filters, setFilter] = useUrlFilters();
 
     useEffect(() => {
         listCommunity()
@@ -23,23 +25,22 @@ const Community = () => {
             .finally(() => setLoading(false));
     }, []);
 
-    const q = query.trim().toLowerCase();
-    const shown = recipes.filter(
-        (r) =>
-            (activeFilter === '' || r.category === activeFilter) &&
-            (q === '' ||
-                r.title.toLowerCase().includes(q) ||
-                (r.category ?? '').toLowerCase().includes(q) ||
-                categoryLabel(r.category).toLowerCase().includes(q)),
-    );
+    const shown = applyFilters(recipes, filters);
 
     return (
         <div className="flex w-full max-w-6xl flex-col gap-4 px-5 py-6">
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
                 Community
             </h1>
-            <SearchBar query={query} onChange={setQuery} />
-            <CategoryTabs value={activeFilter} onChange={setActiveFilter} />
+            <SearchBar
+                query={filters.q ?? ''}
+                onChange={(v) => setFilter('q', v)}
+            />
+            <FilterBar filters={filters} onChange={setFilter} community />
+            <CategoryTabs
+                value={filters.category ?? ''}
+                onChange={(v) => setFilter('category', v)}
+            />
 
             {error && (
                 <p role="alert" className="text-danger">
@@ -48,7 +49,9 @@ const Community = () => {
             )}
             {!loading && shown.length === 0 && (
                 <p className="text-text-muted">
-                    Noch keine veröffentlichten Rezepte.
+                    {recipes.length === 0
+                        ? 'Noch keine veröffentlichten Rezepte.'
+                        : 'Keine Treffer.'}
                 </p>
             )}
 

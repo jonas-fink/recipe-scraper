@@ -1,30 +1,6 @@
 import { api } from '../utils/api';
 
-export const FOOD_CATEGORIES = [
-    'Breakfast',
-    'Lunch',
-    'Dinner',
-    'Dessert',
-    'Snack',
-    'Drink',
-    'Vegetarian',
-    'Vegan',
-] as const;
-
-// Deutsche Anzeige-Labels für die kanonischen API-/DB-Kategorien (siehe BRAND.md).
-const CATEGORY_LABELS: Record<string, string> = {
-    Breakfast: 'Frühstück',
-    Lunch: 'Mittag',
-    Dinner: 'Abendessen',
-    Dessert: 'Dessert',
-    Snack: 'Snack',
-    Drink: 'Getränk',
-    Vegetarian: 'Vegetarisch',
-    Vegan: 'Vegan',
-};
-
-export const categoryLabel = (category?: string | null): string =>
-    category ? (CATEGORY_LABELS[category] ?? category) : '';
+export { FOOD_CATEGORIES, categoryLabel } from '../utils/categories';
 
 export interface Ingredient {
     name: string;
@@ -59,6 +35,7 @@ export interface Recipe {
     imageUrl?: string | null;
     isPublished?: boolean;
     isFavorite?: boolean;
+    lists?: string[]; // eigene Listen (nur Bibliothek)
     userId?: { _id?: string; name?: string } | string;
     rating?: Rating; // nur Community-Endpunkte
 }
@@ -75,6 +52,7 @@ export type RecipePatch = Partial<
         | 'imageUrl'
         | 'isPublished'
         | 'isFavorite'
+        | 'lists'
     >
 >;
 
@@ -89,8 +67,12 @@ export const stripBlankRows = (recipe: Recipe): Recipe => ({
 export const extractRecipe = (url: string) =>
     api.post<Recipe>('/recipes/extract', { url });
 
+// Leere sourceUrl = selbst erstellt → Server vergibt eine manual://-ID.
 export const saveRecipe = (recipe: Recipe) =>
-    api.post<Recipe>('/recipes', recipe);
+    api.post<Recipe>('/recipes', {
+        ...recipe,
+        sourceUrl: recipe.sourceUrl || undefined,
+    });
 
 // Snapshot a community recipe into the current user's library as an independent copy.
 export const addCommunityRecipeToLibrary = (r: Recipe) =>
@@ -130,3 +112,12 @@ export const uploadRecipeImage = (id: string, file: File) => {
     form.append('image', file);
     return api.upload<Recipe>(`/recipes/${id}/image`, form);
 };
+
+export const renameList = (from: string, name: string) =>
+    api.patch<{ name: string; count: number }>(
+        `/recipes/lists/${encodeURIComponent(from)}`,
+        { name },
+    );
+
+export const deleteList = (name: string) =>
+    api.delete<void>(`/recipes/lists/${encodeURIComponent(name)}`);
