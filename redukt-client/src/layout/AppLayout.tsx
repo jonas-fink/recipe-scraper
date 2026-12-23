@@ -1,4 +1,5 @@
 import { Link, Outlet } from 'react-router';
+import { Settings } from 'lucide-react';
 import Header from '../components/layout/Header';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,6 +20,15 @@ const AppLayout = () => {
                         : 'pb-[max(1rem,env(safe-area-inset-bottom))]'
                 }`}
             >
+                {user && (
+                    <Link
+                        to="/einstellungen"
+                        className="flex items-center gap-1 hover:text-primary"
+                    >
+                        <Settings size={14} strokeWidth={1.5} aria-hidden />
+                        Einstellungen
+                    </Link>
+                )}
                 <Link to="/impressum" className="hover:text-primary">
                     Impressum
                 </Link>

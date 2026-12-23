@@ -190,17 +190,18 @@ try {
     const rateIt = (token: string, body: unknown) =>
         call(`/recipes/community/${id}/rating`, { method: 'PUT', token, body });
     const stars = { taste: 4, difficulty: 2, nutrition: 3 };
-    assert.equal((await rateIt(b.token, stars)).status, 404, 'unveröffentlicht');
+    assert.equal(
+        (await rateIt(b.token, stars)).status,
+        404,
+        'unveröffentlicht',
+    );
     await call(`/recipes/${id}`, {
         method: 'PATCH',
         token: a.token,
         body: { isPublished: true },
     });
     assert.equal((await rateIt(a.token, stars)).status, 403, 'eigenes Rezept');
-    assert.equal(
-        (await rateIt(b.token, { ...stars, taste: 6 })).status,
-        400,
-    );
+    assert.equal((await rateIt(b.token, { ...stars, taste: 6 })).status, 400);
     assert.equal((await rateIt(b.token, {})).status, 400);
     await rateIt(b.token, stars);
     const rated = await rateIt(b.token, { taste: 5 }); // Teilbewertung mergt
@@ -366,6 +367,36 @@ try {
         (await mcp('update_recipe', { id, title: 'x' })).isError,
         true,
     );
+
+    // Token aus den Einstellungen: Passwort nötig, ersetzt das alte, widerrufbar
+    const hasToken = async () =>
+        (await call('/auth/me', { token: b.token })).json.data.hasMcpToken;
+    assert.equal(await hasToken(), true, 'Token aus dem Skript');
+    const me = await call('/auth/me', { token: b.token });
+    assert.equal(me.json.data.mcpTokenHash, undefined, 'Hash bleibt intern');
+    const mint = (currentPassword: string) =>
+        call('/auth/mcp-token', {
+            method: 'POST',
+            token: b.token,
+            body: { currentPassword },
+        });
+    assert.equal((await mint('falsch')).status, 403);
+    const minted = await mint('Passw0rd!x');
+    assert.equal(minted.status, 201);
+    const fresh = minted.json.data.token as string;
+    assert.equal(
+        (await mcp('list_recipes', {}, mcpToken)).status,
+        401,
+        'altes Token ersetzt',
+    );
+    assert.equal((await mcp('list_recipes', {}, fresh)).status, 200);
+    await call('/auth/mcp-token', { method: 'DELETE', token: b.token });
+    assert.equal(
+        (await mcp('list_recipes', {}, fresh)).status,
+        401,
+        'widerrufen',
+    );
+    assert.equal(await hasToken(), false);
 
     // --- SSRF über die API
     assert.equal(
