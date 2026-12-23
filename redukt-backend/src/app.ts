@@ -1,3 +1,4 @@
+import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -43,6 +44,32 @@ app.use('/api/v1/user', userRouter);
 app.use('/api/v1/recipes', recipeRouter);
 app.use('/api/v1/cart', cartRouter);
 app.use('/api/v1/mealplan', mealPlanRouter);
+
+// Self-Hosting: STATIC_DIR zeigt auf den gebauten Client → eine Origin für alles.
+// Ohne STATIC_DIR bleibt es eine reine API.
+if (process.env.STATIC_DIR) {
+    const root = path.resolve(process.env.STATIC_DIR);
+    // Die API-CSP (default-src 'none') würde die Seite selbst blockieren.
+    const pageCsp = "frame-ancestors 'none'";
+    app.use(
+        express.static(root, {
+            setHeaders: (res, file) => {
+                res.setHeader('Content-Security-Policy', pageCsp);
+                // Vite hängt Hashes an die Dateinamen in assets/.
+                if (file.startsWith(path.join(root, 'assets') + path.sep))
+                    res.setHeader(
+                        'Cache-Control',
+                        'public, max-age=31536000, immutable',
+                    );
+            },
+        }),
+    );
+    // SPA-Fallback für Client-Routen; API und fehlende Assets bleiben 404.
+    app.get(/^\/(?!api(\/|$)|assets\/)/, (_req, res) => {
+        res.set('Content-Security-Policy', pageCsp);
+        res.sendFile(path.join(root, 'index.html'));
+    });
+}
 
 // errorHandler muss NACH allen Routen stehen, sonst fängt er nichts.
 app.use('*splat', (req, res) =>

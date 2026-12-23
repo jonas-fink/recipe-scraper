@@ -1,0 +1,37 @@
+name: Build image
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1" # weekly rebuild: yt-dlp goes stale quickly
+  workflow_dispatch:
+
+env:
+  IMAGE: ghcr.io/jonas-fink/redukt
+
+jobs:
+  # Builds on GitHub's machine; the server pulls the finished image.
+  # No self-hosted runner: this repo is public.
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
