@@ -15,7 +15,7 @@ const AppLayout = () => {
             <footer
                 className={`flex w-full flex-wrap justify-center gap-x-6 gap-y-2 border-t border-border px-6 pt-4 text-xs text-text-muted ${
                     user
-                        ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-4'
+                        ? 'pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:pb-4'
                         : 'pb-[max(1rem,env(safe-area-inset-bottom))]'
                 }`}
             >

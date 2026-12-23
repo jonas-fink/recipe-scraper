@@ -45,8 +45,13 @@
     html {
         color-scheme: dark;
     }
+    /* Kein Rubber-Band: sonst wandert das fixierte Dock auf iOS beim Überscrollen mit. */
+    html,
     body {
-        @apply min-h-screen bg-bg font-sans text-text antialiased;
+        overscroll-behavior: none;
+    }
+    body {
+        @apply min-h-dvh bg-bg font-sans text-text antialiased;
     }
     :focus-visible {
         outline: 2px solid var(--color-primary);
@@ -166,6 +171,15 @@
         opacity: 1;
         translate: 0 0;
         transition-delay: 60ms;
+    }
+    /* Mobil-Variante: klappt über dem Dock von unten auf. */
+    @media (prefers-reduced-motion: no-preference) {
+        &[data-from='bottom']:not([data-open='true']) {
+            clip-path: inset(100% 0 0 0 round var(--radius-md));
+        }
+        &[data-from='bottom']:not([data-open='true']) > * {
+            translate: 0 8px;
+        }
     }
     /* Weniger Bewegung: nur überblenden. */
     @media (prefers-reduced-motion: reduce) {

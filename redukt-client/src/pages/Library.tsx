@@ -87,7 +87,7 @@ const Library = () => {
             {!loading && shown.length === 0 && (
                 <p className="text-text-muted">
                     {recipes.length === 0
-                        ? 'Noch keine Rezepte — füge oben über das Link-Symbol einen Link ein.'
+                        ? 'Noch keine Rezepte — füge über den Rezept-Button einen Link ein.'
                         : 'Keine Treffer.'}
                 </p>
             )}
