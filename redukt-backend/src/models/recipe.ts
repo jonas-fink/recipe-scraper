@@ -10,6 +10,19 @@ export const ingredientSchema = new Schema(
     { _id: false },
 );
 
+const score = { type: Number, min: 1, max: 5 }; // Achsen einzeln bewertbar
+// Community-Bewertung, eine pro Nutzer. Nicht standardmäßig mitgeladen: nur die
+// Community-Endpunkte holen sie (+ratings) und geben daraus Durchschnitte aus.
+const ratingSchema = new Schema(
+    {
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        taste: score,
+        difficulty: score,
+        nutrition: score,
+    },
+    { _id: false },
+);
+
 const recipeSchema = new Schema(
     {
         title: { type: String, required: true },
@@ -29,6 +42,8 @@ const recipeSchema = new Schema(
         servings: { type: Number, default: null },
         isPublished: { type: Boolean, default: false, index: true },
         isFavorite: { type: Boolean, default: false },
+        // ponytail: eingebettet statt eigener Collection; auslagern, falls Rezepte Tausende Bewertungen bekommen.
+        ratings: { type: [ratingSchema], default: [], select: false },
     },
     { timestamps: true },
 );

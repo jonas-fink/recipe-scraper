@@ -5,7 +5,12 @@ import {
     protect,
     fileUploadHandler,
 } from '#middlewares';
-import { extractSchema, saveRecipeSchema, updateRecipeSchema } from '#schemas';
+import {
+    extractSchema,
+    saveRecipeSchema,
+    updateRecipeSchema,
+    rateSchema,
+} from '#schemas';
 import {
     extract,
     create,
@@ -14,6 +19,7 @@ import {
     remove,
     community,
     communityOne,
+    rate,
     getOne,
     uploadImage,
 } from '#controllers';
@@ -22,6 +28,12 @@ const router = Router();
 
 router.get('/community', protect, community);
 router.get('/community/:id', protect, communityOne);
+router.put(
+    '/community/:id/rating',
+    protect,
+    validateBody(rateSchema),
+    rate,
+);
 
 router.post(
     '/extract',

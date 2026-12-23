@@ -5,6 +5,7 @@ export {
     extractSchema,
     saveRecipeSchema,
     updateRecipeSchema,
+    rateSchema,
     CATEGORIES,
 } from './recipe.ts';
 export type { Recipe, Ingredient } from './recipe.ts';

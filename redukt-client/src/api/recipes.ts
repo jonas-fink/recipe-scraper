@@ -33,6 +33,19 @@ export interface Ingredient {
     aisle?: string | null; // nur Warenkorb: manuell gewählter Supermarkt-Bereich
 }
 
+export const RATING_AXES = [
+    { key: 'taste', label: 'Geschmack' },
+    { key: 'difficulty', label: 'Schwierigkeit' },
+    { key: 'nutrition', label: 'Nährwert' },
+] as const;
+export type RatingAxis = (typeof RATING_AXES)[number]['key'];
+
+// Community-Bewertung: Durchschnitte (1–5, null = noch keine) und eigene Wertung.
+export type Rating = {
+    count: number;
+    mine?: Record<RatingAxis, number | null> | null;
+} & Record<RatingAxis, number | null>;
+
 export interface Recipe {
     _id?: string;
     title: string;
@@ -46,7 +59,8 @@ export interface Recipe {
     imageUrl?: string | null;
     isPublished?: boolean;
     isFavorite?: boolean;
-    userId?: { name?: string } | string;
+    userId?: { _id?: string; name?: string } | string;
+    rating?: Rating; // nur Community-Endpunkte
 }
 
 export type RecipePatch = Partial<
@@ -105,6 +119,11 @@ export const getRecipe = (id: string, signal?: AbortSignal) =>
 
 export const getCommunityRecipe = (id: string, signal?: AbortSignal) =>
     api.get<Recipe>(`/recipes/community/${id}`, signal);
+
+export const rateRecipe = (
+    id: string,
+    score: Partial<Record<RatingAxis, number>>,
+) => api.put<Rating>(`/recipes/community/${id}/rating`, score);
 
 export const uploadRecipeImage = (id: string, file: File) => {
     const form = new FormData();
