@@ -10,6 +10,7 @@ import {
     cartRouter,
     mealPlanRouter,
 } from '#routes';
+import mcpRouter from './mcp.ts';
 
 const app = express();
 
@@ -45,6 +46,8 @@ app.use('/api/v1/user', userRouter);
 app.use('/api/v1/recipes', recipeRouter);
 app.use('/api/v1/cart', cartRouter);
 app.use('/api/v1/mealplan', mealPlanRouter);
+// Chat-Clients (Claude & Co.) per persönlichem Token, siehe src/mcp.ts.
+app.use('/api/v1/mcp', mcpRouter);
 
 // Self-Hosting: STATIC_DIR zeigt auf den gebauten Client → eine Origin für alles.
 // Ohne STATIC_DIR bleibt es eine reine API.

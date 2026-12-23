@@ -39,7 +39,8 @@
         "build": "tsc -p tsconfig.build.json",
         "test": "node --conditions dev --import tsx --test \"src/**/*.test.ts\"",
         "prestart": "npm run build",
-        "start": "node dist/server.js"
+        "start": "node dist/server.js",
+        "mcp-token": "node --conditions dev --env-file-if-exists=.env src/scripts/mcpToken.ts"
     },
     "keywords": [],
     "author": "",
@@ -53,6 +54,7 @@
     },
     "dependencies": {
         "@google/genai": "^3.12.0",
+        "@modelcontextprotocol/sdk": "^1.32.3",
         "@types/cookie-parser": "^1.4.10",
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
