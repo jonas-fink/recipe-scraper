@@ -4,6 +4,7 @@ import {
     extractText,
     parseRecipe,
     extractCache,
+    takeExtraction,
     deleteImageByUrl,
     getCloudinary,
 } from '#services';
@@ -16,6 +17,13 @@ export const extract: RequestHandler = async (req, res) => {
     const cached = extractCache.get(url);
     if (cached) {
         res.json({ data: { ...cached, sourceUrl: url, status: 'draft' } });
+        return;
+    }
+
+    if (!takeExtraction()) {
+        res.status(429).json({
+            message: 'Tageslimit für Analysen erreicht - bitte morgen erneut versuchen',
+        });
         return;
     }
 
@@ -184,7 +192,7 @@ export const uploadImage: RequestHandler = async (req, res) => {
 let communityCache: { data: unknown; expires: number } | null = null;
 const COMMUNITY_TTL_MS = 60 * 1000;
 
-/** GET /api/v1/recipes/community — öffentlich publizierte Rezepte. */
+/** GET /api/v1/recipes/community — publizierte Rezepte (nur angemeldet). */
 export const community: RequestHandler = async (_req, res) => {
     if (communityCache && communityCache.expires > Date.now()) {
         res.json({ data: communityCache.data });

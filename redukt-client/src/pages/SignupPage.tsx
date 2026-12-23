@@ -3,6 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from 'react-router';
 import { signupSchema, type RegisterFormData } from '../schemas/authSchemas';
 import { useAuth } from '../context/AuthContext';
+import { ApiError } from '../utils/api';
 import AuthField from '../components/shared/AuthField';
 
 const SignupPage = () => {
@@ -18,8 +19,13 @@ const SignupPage = () => {
     const onSubmit = async (data: RegisterFormData) => {
         try {
             await signup({ ...data, name: data.name || undefined });
-        } catch {
-            setError('root', { message: 'Konto konnte nicht erstellt werden' });
+        } catch (e) {
+            setError('root', {
+                message:
+                    e instanceof ApiError && e.status === 403
+                        ? e.message // Registrierung geschlossen
+                        : 'Konto konnte nicht erstellt werden',
+            });
         }
     };
 

@@ -25,6 +25,7 @@ app.use((_req, res, next) => {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow',
         ...(process.env.NODE_ENV === 'production' && {
             'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
         }),

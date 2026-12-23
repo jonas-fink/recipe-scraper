@@ -298,19 +298,13 @@ const Showcase = () => (
             <h2 className="max-w-xl text-3xl font-bold tracking-tight md:text-4xl">
                 Schluss mit Screenshots von Rezepten.
             </h2>
-            <p className="max-w-md text-text-muted">Kostenlos registrieren und deine erste Sammlung anlegen.</p>
+            <p className="max-w-md text-text-muted">Melde dich an und koche direkt aus deiner Sammlung.</p>
             <div className="flex flex-wrap justify-center gap-2">
                 <Link
-                    to="/signup"
+                    to="/login"
                     className="flex h-12 items-center gap-2 rounded-md bg-primary px-6 font-bold text-bg hover:bg-primary-soft"
                 >
-                    Konto erstellen <ArrowRight size={18} aria-hidden />
-                </Link>
-                <Link
-                    to="/community"
-                    className="flex h-12 items-center rounded-md border border-border-strong px-6 font-medium hover:bg-elevated"
-                >
-                    Community ansehen
+                    Anmelden <ArrowRight size={18} aria-hidden />
                 </Link>
             </div>
         </section>

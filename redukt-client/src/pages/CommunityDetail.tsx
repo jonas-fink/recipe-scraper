@@ -7,7 +7,6 @@ import {
     addCommunityRecipeToLibrary,
     type Recipe,
 } from '../api/recipes';
-import { useAuth } from '../context/AuthContext';
 import { ArrowLeft, Check, Globe, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import RecipeView from '../components/RecipeView';
@@ -20,7 +19,6 @@ const authorName = (userId: Recipe['userId']): string =>
 const CommunityDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { user } = useAuth();
     const [recipe, setRecipe] = useState<Recipe | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -44,7 +42,7 @@ const CommunityDetail = () => {
 
     // Flag if the logged-in user already has this recipe (by source) in their library.
     useEffect(() => {
-        if (!user || !recipe?.sourceUrl) return;
+        if (!recipe?.sourceUrl) return;
         listRecipes()
             .then((rs) =>
                 setAlreadyInLibrary(
@@ -52,13 +50,9 @@ const CommunityDetail = () => {
                 ),
             )
             .catch(() => {});
-    }, [user, recipe?.sourceUrl]);
+    }, [recipe?.sourceUrl]);
 
     const add = async () => {
-        if (!user) {
-            navigate('/login');
-            return;
-        }
         if (!recipe) return;
         setSaving(true);
         try {
@@ -155,9 +149,7 @@ const CommunityDetail = () => {
                       ? 'Schon in deiner Bibliothek'
                       : saving
                         ? 'Speichere…'
-                        : user
-                          ? 'In meine Bibliothek'
-                          : 'Anmelden zum Speichern'}
+                        : 'In meine Bibliothek'}
             </button>
         </div>
     );

@@ -5,7 +5,7 @@ import {
     useEffect,
     useState,
 } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { api, setAccessToken, tryRefresh } from '../utils/api';
 import type { AuthUser } from '../types';
@@ -43,6 +43,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [user, setUser] = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
     const navigate = useNavigate();
+    // Ziel nach dem Login, z. B. ein geteilter Link (siehe LandingPage).
+    const from = (useLocation().state as { from?: string } | null)?.from ?? '/';
 
     useEffect(() => {
         let cancelled = false;
@@ -72,9 +74,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }>('/auth/login', { email, password });
             setAccessToken(data.accessToken);
             setUser(data.user);
-            navigate('/');
+            navigate(from);
         },
-        [navigate],
+        [navigate, from],
     );
 
     const signup = useCallback(
