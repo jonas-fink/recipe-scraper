@@ -30,7 +30,7 @@ const RecipeView = ({
     return (
         <div className="flex w-full flex-col gap-5">
             <div className="flex flex-col gap-1.5">
-                <h1 className="text-3xl leading-tight font-bold tracking-tight">
+                <h1 className="text-3xl leading-tight font-bold tracking-tight hyphens-auto">
                     {recipe.title}
                 </h1>
                 {meta.length > 0 && (
