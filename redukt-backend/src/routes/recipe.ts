@@ -20,11 +20,12 @@ import {
 
 const router = Router();
 
-router.get('/community', community);
-router.get('/community/:id', communityOne);
+router.get('/community', protect, community);
+router.get('/community/:id', protect, communityOne);
 
 router.post(
     '/extract',
+    protect,
     extractRateLimiter,
     validateBody(extractSchema),
     extract,

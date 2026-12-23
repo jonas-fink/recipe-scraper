@@ -34,6 +34,7 @@ Object.assign(process.env, {
     JWT_ACCESS_SECRET: 'a'.repeat(40),
     JWT_REFRESH_SECRET: 'r'.repeat(40),
     CLOUDINARY_NAME: 'test',
+    SIGNUPS_ENABLED: 'true',
 });
 
 const { default: app } = await import('./app.ts');
@@ -93,6 +94,8 @@ try {
 
     // --- Security-Header
     const h = await call('/recipes/community');
+    assert.equal(h.status, 401, 'Community nur angemeldet');
+    assert.match(h.headers.get('x-robots-tag')!, /noindex/);
     assert.equal(h.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(h.headers.get('x-powered-by'), null);
 
@@ -178,7 +181,7 @@ try {
         404,
     );
     assert.equal(
-        (await call(`/recipes/community/${id}`)).status,
+        (await call(`/recipes/community/${id}`, { token: a.token })).status,
         404,
         'unveröffentlicht',
     );
@@ -263,11 +266,35 @@ try {
         (
             await call('/recipes/extract', {
                 method: 'POST',
+                token: b.token,
                 body: { url: 'http://[::1]/' },
             })
         ).status,
         400,
     );
+
+    // --- Private Instanz: Login-Pflicht, Tageslimit, geschlossene Registrierung
+    const extract = (token?: string) =>
+        call('/recipes/extract', {
+            method: 'POST',
+            token,
+            body: { url: 'http://[::1]/' },
+        });
+    assert.equal((await extract()).status, 401, 'Extraktion nur angemeldet');
+    assert.equal((await call(`/recipes/community/${id}`)).status, 401);
+    assert.equal(
+        (await call('/recipes/community', { token: b.token })).status,
+        200,
+    );
+    process.env.EXTRACT_DAILY_LIMIT = '2'; // eine Extraktion oben verbraucht
+    assert.equal((await extract(b.token)).status, 400);
+    assert.equal((await extract(b.token)).status, 429, 'Tageslimit');
+    process.env.SIGNUPS_ENABLED = 'false';
+    const closed = await call('/auth/register', {
+        method: 'POST',
+        body: { name: 'T', email: 'c@test.de', password: 'Passw0rd!x' },
+    });
+    assert.equal(closed.status, 403, 'Registrierung geschlossen');
 
     console.log('api: alle Checks bestanden ✓');
 } finally {

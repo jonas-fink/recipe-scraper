@@ -1,6 +1,5 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router';
 import { loginSchema, type LoginFormData } from '../schemas/authSchemas';
 import { useAuth } from '../context/AuthContext';
 import AuthField from '../components/shared/AuthField';
@@ -69,13 +68,6 @@ const LoginPage = () => {
                     {isSubmitting ? 'Melde an…' : 'Anmelden'}
                 </button>
             </form>
-
-            <p className="text-center text-text-muted">
-                Noch kein Konto?{' '}
-                <Link to="/signup" className="font-medium text-primary hover:underline">
-                    Registrieren
-                </Link>
-            </p>
         </div>
     );
 };

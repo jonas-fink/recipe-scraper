@@ -4,7 +4,7 @@ import { LoaderCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import Hero from '../components/Hero';
 import Showcase from '../components/landing/Showcase';
-import { ExtractForm } from '../components/ExtractForm';
+import LoginCta from '../components/landing/LoginCta';
 import { RecipePreview } from '../components/RecipePreview';
 import {
     extractRecipe,
@@ -15,7 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 const LandingPage = () => {
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     // Share-Target (Android): Apps schicken den Link oft nur im Text mit.
@@ -46,18 +46,14 @@ const LandingPage = () => {
 
     // Link aus Topbar oder Teilen-Menü (?url=… / ?text=…) übernehmen, Parameter danach entfernen.
     useEffect(() => {
-        if (!urlParam || urlParam === lastUrl.current) return;
+        if (!user || !urlParam || urlParam === lastUrl.current) return;
         lastUrl.current = urlParam;
         handleExtract(urlParam);
         setParams({}, { replace: true });
-    }, [urlParam, setParams]);
+    }, [user, urlParam, setParams]);
 
     const handleSave = async () => {
         if (!recipe) return;
-        if (!user) {
-            navigate('/login');
-            return;
-        }
         setSaving(true);
         try {
             const saved = await saveRecipe(stripBlankRows(recipe));
@@ -72,6 +68,16 @@ const LandingPage = () => {
         }
     };
 
+    // Geteilter Link ohne Anmeldung: erst einloggen, danach hier weiter.
+    if (!user && !authLoading && urlParam)
+        return (
+            <Navigate
+                to="/login"
+                state={{ from: `/?url=${encodeURIComponent(urlParam)}` }}
+                replace
+            />
+        );
+
     // Eingeloggt ohne laufende Extraktion: Startseite ist die Bibliothek.
     if (user && !urlParam && !source) return <Navigate to="/library" replace />;
 
@@ -81,7 +87,7 @@ const LandingPage = () => {
         >
             {!user && (
                 <Hero>
-                    <ExtractForm loading={loading} onSubmit={handleExtract} />
+                    <LoginCta />
                 </Hero>
             )}
 

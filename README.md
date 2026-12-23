@@ -2,7 +2,7 @@
 
 Turn a social-media cooking video — or any recipe website — into a clean, structured, editable recipe you own, plan your week with it, shop for it, and cook it step by step.
 
-Paste an Instagram, TikTok, Facebook or YouTube link (or a site like Chefkoch) → the app pulls the caption / recipe data, has an LLM parse it into `{ title, ingredients[], steps[] }`, and hands you an **editable preview**. Nothing is saved until you confirm, so the database never fills with AI guesses. Saved recipes live in your library, can be favorited, given a photo, planned into your week, sent to an aisle-sorted shopping list, cooked in a full-screen cook mode, and published to a public community feed.
+Paste an Instagram, TikTok, Facebook or YouTube link (or a site like Chefkoch) → the app pulls the caption / recipe data, has an LLM parse it into `{ title, ingredients[], steps[] }`, and hands you an **editable preview**. Nothing is saved until you confirm, so the database never fills with AI guesses. Saved recipes live in your library, can be favorited, given a photo, planned into your week, sent to an aisle-sorted shopping list, cooked in a full-screen cook mode, and published to a community feed.
 
 ![Redukt landing page](docs/screenshots/desktop-landing.png)
 
@@ -62,7 +62,7 @@ Adding the same ingredient twice **merges quantities** (when both are numeric). 
 
 ### 7. Community
 
-Publish recipes to a public feed. Anyone can browse and search it; logged-in users can copy a recipe into their own library as an independent snapshot.
+Publish recipes to a shared feed. Logged-in users can browse and search it, and copy a recipe into their own library as an independent snapshot.
 
 | Desktop                                                      | Mobile                                                                               |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -128,8 +128,8 @@ Two packages, one repo:
 
 | Method                        | Route                         | Access                                                      |
 | ----------------------------- | ----------------------------- | ----------------------------------------------------------- |
-| `POST`                        | `/recipes/extract`            | public, rate-limited                                        |
-| `GET`                         | `/recipes/community`          | public (published recipes), cached 60s                      |
+| `POST`                        | `/recipes/extract`            | `protect`, rate-limited, daily cap (`EXTRACT_DAILY_LIMIT`)  |
+| `GET`                         | `/recipes/community`          | `protect` (published recipes), cached 60s                   |
 | `POST` `GET` `PATCH` `DELETE` | `/recipes` · `/recipes/:id`   | `protect`, scoped to `userId`                               |
 | `POST`                        | `/recipes/:id/image`          | `protect` → formidable → Cloudinary                         |
 | `GET` `POST` `PUT`            | `/cart`                       | `protect`, scoped to `userId` (add merges quantities)       |
@@ -140,7 +140,7 @@ All responses use a consistent `{ data: … }` / `{ message: … }` envelope.
 
 ### Community & dedup
 
-Published recipes appear in a public feed. "Add to my library" creates an **independent snapshot** (its own document, `isPublished: false`) — editing your copy never touches the original. Recipe identity is the `sourceUrl`: the backend returns **409** if you already have that URL, or if publishing would collide with another published recipe's URL. Guards are app-level (no unique index → no migration risk on existing data).
+Published recipes appear in a feed for logged-in users. "Add to my library" creates an **independent snapshot** (its own document, `isPublished: false`) — editing your copy never touches the original. Recipe identity is the `sourceUrl`: the backend returns **409** if you already have that URL, or if publishing would collide with another published recipe's URL. Guards are app-level (no unique index → no migration risk on existing data).
 
 ### Client structure (`src/`)
 
@@ -157,6 +157,8 @@ Published recipes appear in a public feed. "Add to my library" creates an **inde
 ```bash
 cd redukt-backend && npm install && npm run dev   # node --watch, port 3000
 ```
+
+Sign-ups are closed unless `SIGNUPS_ENABLED=true`; then register at `/signup` (not linked in the UI).
 
 **Client** — `.env` (see `.env.example`): `VITE_API_URL` (leave empty in dev; Vite proxies `/api` → `localhost:3000`).
 

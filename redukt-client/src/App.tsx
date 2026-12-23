@@ -41,15 +41,15 @@ const App = () => {
                     <Route index element={<LandingPage />} />
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/signup" element={<SignupPage />} />
-                    <Route path="/community" element={<Community />} />
                     <Route path="/impressum" element={<Impressum />} />
                     <Route path="/datenschutz" element={<Datenschutz />} />
                     <Route path="/kontakt" element={<Kontakt />} />
-                    <Route
-                        path="/community/:id"
-                        element={<CommunityDetail />}
-                    />
                     <Route element={<ProtectedRoute />}>
+                        <Route path="/community" element={<Community />} />
+                        <Route
+                            path="/community/:id"
+                            element={<CommunityDetail />}
+                        />
                         <Route path="/library" element={<Library />} />
                         <Route path="/library/:id" element={<RecipeDetail />} />
                         <Route path="/cart" element={<Cart />} />

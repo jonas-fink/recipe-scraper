@@ -14,6 +14,7 @@ import {
     authRateLimiter,
     refreshRateLimiter,
     sameOrigin,
+    signupsOpen,
 } from '#middlewares';
 import {
     signupSchema,
@@ -24,7 +25,13 @@ import {
 
 const router = Router();
 
-router.post('/register', authRateLimiter, validateBody(signupSchema), register);
+router.post(
+    '/register',
+    authRateLimiter,
+    signupsOpen,
+    validateBody(signupSchema),
+    register,
+);
 router.post('/login', authRateLimiter, validateBody(loginSchema), login);
 router.post('/refresh', sameOrigin, refreshRateLimiter, refresh);
 router.post('/logout', sameOrigin, logout);

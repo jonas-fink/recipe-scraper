@@ -12,6 +12,8 @@ const schema = z
         CLOUDINARY_NAME: z.string().min(1),
         CLOUDINARY_KEY: z.string().min(1),
         CLOUDINARY_SECRET: z.string().min(1),
+        SIGNUPS_ENABLED: z.enum(['true', 'false']).optional(),
+        EXTRACT_DAILY_LIMIT: z.coerce.number().int().min(0).optional(),
     })
     .refine((e) => e.JWT_ACCESS_SECRET !== e.JWT_REFRESH_SECRET, {
         message:
