@@ -23,7 +23,7 @@ Paste a link → get a clean, editable recipe → plan your week, shop for it, c
 
 Paste an **Instagram, TikTok, Facebook or YouTube** link (or a recipe site like Chefkoch). Redukt pulls the caption or the page's recipe data, has Gemini parse it into `{ title, ingredients[], steps[] }` and hands you an **editable preview**. Nothing is saved until you confirm, so the database never fills up with AI guesses.
 
-Saved recipes live in your library: favorite them, give them a photo, plan them into your week, send them to an aisle-sorted shopping list, cook them in a full-screen cook mode, and share them with the community.
+Saved recipes live in your library: favorite them, give them a photo, plan them into your week, send them to an aisle-sorted shopping list, cook them in a full-screen cook mode, and share them with the community, where others can rate them. A chat assistant like Claude can read and write your library over **MCP**.
 
 > Brand & design system: see [BRAND.md](BRAND.md) (Nachtküche dark design system, logo assets, DACH voice). The UI is in German.
 
@@ -47,7 +47,7 @@ Saved recipes live in your library: favorite them, give them a photo, plan them 
 
 One input, two paths: **video hosts** (Instagram, TikTok, Facebook, YouTube) via their caption with yt-dlp, and **any recipe website** via its schema.org JSON-LD. Gemini turns the text into a structured recipe with ingredients, steps, category, cook time and servings.
 
-The result is an **editable draft**: fix amounts, add or remove rows, then save. Ingredients the AI couldn't put a number on are highlighted (_„Menge nicht erkannt — bitte ergänzen“_). The link field lives behind the **Rezept** button in the top nav, so it's one click away on every page. On Android the installed PWA appears in the **share sheet**, so you can share a reel straight into Redukt.
+The result is an **editable draft**: fix amounts, add or remove rows, then save. Ingredients the AI couldn't put a number on are highlighted (_„Menge nicht erkannt — bitte ergänzen“_). The link field is one tap away on every page: on mobile it opens from the raised **+** button in the middle of the floating dock, on desktop from the **Rezept** button in the top nav. On Android the installed PWA appears in the **share sheet**, so you can share a reel straight into Redukt.
 
 <table>
   <tr>
@@ -116,6 +116,8 @@ Adding the same ingredient twice **merges quantities**. Two views: **your own or
 
 Publish recipes to a shared feed. Logged-in users can browse and search it, and copy a recipe into their own library as an independent snapshot.
 
+Recipes can be **rated 1–5 stars** on three axes: **Geschmack**, **Schwierigkeit** and **Nährwert**. Each axis is rated on its own, one rating per user (you can change it, but not rate your own recipes). Cards show the taste average, the number of ratings and the cook time.
+
 <table>
   <tr>
     <td><img src="docs/screenshots/desktop-community.png" alt="Community feed on desktop"></td>
@@ -123,9 +125,13 @@ Publish recipes to a shared feed. Logged-in users can browse and search it, and 
   </tr>
 </table>
 
+### ⚙️ Settings & chat assistant
+
+Under **Einstellungen** (footer link) you can change your email and password, pick one of five **accent colors** (Lime, Cyan, Orange, Pink, Violett, all ≥ 9:1 contrast, stored per device) and create a personal **MCP token**. With it, Claude or another chat assistant can list, read, create and edit recipes in your library, e.g. _„Leg mir ein Rezept für das Curry an, das wir gerade besprochen haben.“_ See [Connecting a chat model](#connecting-a-chat-model-mcp).
+
 ### 📱 Mobile-first & installable
 
-Responsive "Nachtküche" dark design with a bottom tab bar on mobile, a 3D hero on the landing page (three.js), page-shaped loading skeletons and Sonner toasts. Installable as a **PWA** (vite-plugin-pwa, auto-update, share target). Impressum, Datenschutz and Kontakt pages are included.
+Responsive "Nachtküche" dark design with a floating bottom dock on mobile (the recipe button sits raised in the middle), a 3D hero on the landing page (three.js), page-shaped loading skeletons and Sonner toasts. Installable as a **PWA** (vite-plugin-pwa, auto-update, share target). Impressum, Datenschutz and Kontakt pages are included.
 
 <p align="center">
   <img src="docs/screenshots/mobile-landing.png" width="200" alt="Landing page on mobile">
@@ -188,12 +194,13 @@ Two packages, one repo:
 | ----------------------------- | ----------------------------------------- | ----------------------------------------------------------- |
 | `POST`                        | `/recipes/extract`                        | `protect`, rate-limited, daily cap (`EXTRACT_DAILY_LIMIT`)  |
 | `GET`                         | `/recipes/community` · `/community/:id`   | `protect` (published recipes), list cached 60s              |
+| `PUT`                         | `/recipes/community/:id/rating`           | `protect`, one rating per user, not on own recipes          |
 | `POST` `GET` `PATCH` `DELETE` | `/recipes` · `/recipes/:id`               | `protect`, scoped to `userId`                               |
 | `POST`                        | `/recipes/:id/image`                      | `protect` → formidable → Cloudinary                         |
 | `POST`                        | `/mcp`                                    | MCP (Streamable HTTP, stateless), personal `rdk_` token     |
 | `GET` `POST` `PUT`            | `/cart`                                   | `protect`, scoped to `userId` (add merges quantities)       |
 | `GET` `POST` `PATCH` `DELETE` | `/mealplan` · `/mealplan/:id`             | `protect`, scoped to `userId`; `GET ?from=&to=` (ISO dates) |
-| —                             | `/auth`, `/user`                          | register / login / refresh (rotating) / logout, email & password change, user management |
+| —                             | `/auth`, `/user`                          | register / login / refresh (rotating) / logout, email & password change, MCP token (`POST`/`DELETE /auth/mcp-token`), user management |
 
 All responses use a consistent `{ data: … }` / `{ message: … }` envelope.
 
@@ -201,9 +208,11 @@ All responses use a consistent `{ data: … }` / `{ message: … }` envelope.
 
 "Add to my library" creates an **independent snapshot** (its own document, `isPublished: false`), so editing your copy never touches the original. Recipe identity is the `sourceUrl`: the backend returns **409** if you already have that URL, or if publishing would collide with another published recipe's URL. Partial unique indexes back the app-level checks, so concurrent requests can't slip through.
 
+Ratings are embedded in the recipe (`select: false`) and only the community endpoints load them; the API returns averages, a count and your own rating, never who rated what. A rating is merged atomically per axis, so a user can't end up with two entries.
+
 ### Client structure (`src/`)
 
-`pages/` (Landing, Library, RecipeDetail, CookMode, Planner, Cart, Community, CommunityDetail, Login, Signup, Legal) composed from `components/`; every page except the landing page is lazy-loaded. `AuthContext` keeps the token in module state and auto-refreshes on 401. A single `utils/api` helper attaches the JWT and is the only thing `api/*.ts` talks to. `ProtectedRoute` gates everything behind login, including the full-screen `/library/:id/cook` route (rendered outside the app layout). Pure client logic lives in `utils/`: `aisles.ts` (ingredient → supermarket aisle) and `cook.ts` (ingredients used in a step).
+`pages/` (Landing, Library, RecipeDetail, CookMode, Planner, Cart, Community, CommunityDetail, Settings, Login, Signup, Legal) composed from `components/`; every page except the landing page is lazy-loaded. `AuthContext` keeps the token in module state and auto-refreshes on 401. A single `utils/api` helper attaches the JWT and is the only thing `api/*.ts` talks to. `ProtectedRoute` gates everything behind login, including the full-screen `/library/:id/cook` route (rendered outside the app layout). The accent color is applied by a small inline script in `index.html` before the first paint (no lime flash), overriding `--color-primary`. Pure client logic lives in `utils/`: `aisles.ts` (ingredient → supermarket aisle) and `cook.ts` (ingredients used in a step).
 
 ---
 
@@ -225,7 +234,7 @@ cd redukt-client && npm install && npm run dev    # http://localhost:5173
 
 Behind a reverse proxy, set `TRUST_PROXY` (number of hops) so the rate limiters see the real client IP.
 
-**Tests:** the backend uses the native Node test runner: `npm test` covers the Zod recipe schema, the Cloudinary URL → `public_id` parser, the scraper incl. JSON-LD extraction, cart quantity merging, and API integration tests against a throwaway `mongod` (skipped if `mongod` isn't installed). Client heuristics have assert-based self-checks: `node src/utils/aisles.check.ts` and `node src/utils/cook.check.ts`.
+**Tests:** the backend uses the native Node test runner: `npm test` covers the Zod recipe schema, the Cloudinary URL → `public_id` parser, the scraper incl. JSON-LD extraction, cart quantity merging, and API integration tests against a throwaway `mongod` (incl. ownership, ratings, MCP tools and tokens) (skipped if `mongod` isn't installed). Client heuristics have assert-based self-checks: `node src/utils/aisles.check.ts` and `node src/utils/cook.check.ts`.
 
 ---
 
