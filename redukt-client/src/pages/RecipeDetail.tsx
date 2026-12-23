@@ -21,6 +21,7 @@ import BrandGlyph from '../components/shared/BrandGlyph';
 import {
     getRecipe,
     listCommunity,
+    listRecipes,
     updateRecipe,
     deleteRecipe,
     uploadRecipeImage,
@@ -46,6 +47,7 @@ const RecipeDetail = () => {
     const [backup, setBackup] = useState<Recipe | null>(null);
     const [planning, setPlanning] = useState(false);
     const [communityUrls, setCommunityUrls] = useState<Set<string>>(new Set());
+    const [allLists, setAllLists] = useState<string[]>([]);
 
     useEffect(() => {
         const ctrl = new AbortController();
@@ -61,6 +63,10 @@ const RecipeDetail = () => {
         // Quell-URLs, die schon in der Community sind — verhindert doppeltes Veröffentlichen.
         listCommunity()
             .then((rs) => setCommunityUrls(new Set(rs.map((r) => r.sourceUrl))))
+            .catch(() => {});
+        // Vorhandene Listen als Vorschläge beim Hinzufügen.
+        listRecipes()
+            .then((rs) => setAllLists([...new Set(rs.flatMap((r) => r.lists ?? []))]))
             .catch(() => {});
         return () => ctrl.abort();
     }, [id]);
@@ -112,6 +118,28 @@ const RecipeDetail = () => {
                 description: (e as Error).message,
             });
         }
+    };
+
+    const setLists = async (lists: string[]) => {
+        if (!recipe?._id) return;
+        try {
+            setRecipe(await updateRecipe(recipe._id, { lists }));
+        } catch (e) {
+            toast.error('Liste ändern fehlgeschlagen', {
+                description: (e as Error).message,
+            });
+        }
+    };
+
+    const addList = (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const input = e.currentTarget.elements.namedItem('list') as HTMLInputElement;
+        const name = input.value.trim();
+        input.value = '';
+        const lists = recipe?.lists ?? [];
+        if (!name || lists.includes(name)) return;
+        setAllLists((all) => [...new Set([...all, name])]);
+        void setLists([...lists, name]);
     };
 
     const plan = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -188,7 +216,7 @@ const RecipeDetail = () => {
         <div className="flex w-full max-w-5xl flex-col gap-5 px-5 py-5">
             <div className="flex items-center gap-2">
                 <Link
-                    to="/library"
+                    to={`/library${sessionStorage.getItem('libraryQuery') ?? ''}`}
                     aria-label="Zurück zur Bibliothek"
                     className={`${iconButton} border-border text-text hover:border-border-strong`}
                 >
@@ -342,6 +370,43 @@ const RecipeDetail = () => {
                     )}
                 </div>
             </div>
+
+            {!editing && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="label-mono">Listen</span>
+                    {(recipe.lists ?? []).map((l) => (
+                        <button
+                            key={l}
+                            type="button"
+                            onClick={() =>
+                                setLists((recipe.lists ?? []).filter((x) => x !== l))
+                            }
+                            aria-label={`Aus Liste „${l}“ entfernen`}
+                            className="flex h-8 cursor-pointer items-center gap-1 rounded-full border border-primary px-3 text-sm text-text hover:border-danger"
+                        >
+                            {l}
+                            <X size={14} strokeWidth={1.5} aria-hidden />
+                        </button>
+                    ))}
+                    <form onSubmit={addList}>
+                        <input
+                            name="list"
+                            list="recipe-lists"
+                            maxLength={40}
+                            placeholder="+ Liste"
+                            aria-label="Zu Liste hinzufügen (Enter)"
+                            className="h-8 w-32 rounded-full border border-border bg-surface px-3 text-sm text-text outline-none placeholder:text-text-subtle focus:border-primary"
+                        />
+                        <datalist id="recipe-lists">
+                            {allLists
+                                .filter((l) => !recipe.lists?.includes(l))
+                                .map((l) => (
+                                    <option key={l} value={l} />
+                                ))}
+                        </datalist>
+                    </form>
+                </div>
+            )}
 
             {editing ? (
                 <RecipePreview

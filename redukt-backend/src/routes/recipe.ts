@@ -10,6 +10,7 @@ import {
     saveRecipeSchema,
     updateRecipeSchema,
     rateSchema,
+    renameListSchema,
 } from '#schemas';
 import {
     extract,
@@ -22,6 +23,8 @@ import {
     rate,
     getOne,
     uploadImage,
+    renameList,
+    deleteList,
 } from '#controllers';
 
 const router = Router();
@@ -42,6 +45,14 @@ router.post(
     validateBody(extractSchema),
     extract,
 );
+router.patch(
+    '/lists/:name',
+    protect,
+    validateBody(renameListSchema),
+    renameList,
+);
+router.delete('/lists/:name', protect, deleteList);
+
 router.post('/', protect, validateBody(saveRecipeSchema), create);
 router.get('/', protect, list);
 router.get('/:id', protect, getOne);

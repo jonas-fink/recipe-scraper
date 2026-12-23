@@ -42,6 +42,8 @@ const recipeSchema = new Schema(
         servings: { type: Number, default: null },
         isPublished: { type: Boolean, default: false, index: true },
         isFavorite: { type: Boolean, default: false },
+        // Eigene Listen (privat; Rezepte sind Kopien pro Nutzer). Listen = alle hier benutzten Namen.
+        lists: { type: [String], default: [] },
         // ponytail: eingebettet statt eigener Collection; auslagern, falls Rezepte Tausende Bewertungen bekommen.
         ratings: { type: [ratingSchema], default: [], select: false },
     },

@@ -34,14 +34,16 @@ export const recipeSchema = z.object({
     servings: z.number().nonnegative().nullable(),
 });
 
+const listName = z.string().trim().min(1).max(40);
+
 /** Body für POST /api/recipes/extract */
 export const extractSchema = z.object({
     url: httpUrl,
 });
 
-/** Body für POST /api/recipes (gespeichertes Rezept inkl. Quelle) */
+/** Body für POST /api/recipes (gespeichertes Rezept inkl. Quelle; ohne = selbst erstellt) */
 export const saveRecipeSchema = recipeSchema.extend({
-    sourceUrl: httpUrl,
+    sourceUrl: httpUrl.optional(),
     imageUrl: httpsUrl.optional(),
 });
 
@@ -50,7 +52,11 @@ export const updateRecipeSchema = recipeSchema.partial().extend({
     imageUrl: httpsUrl.nullable().optional(),
     isPublished: z.boolean().optional(),
     isFavorite: z.boolean().optional(),
+    lists: z.array(listName).max(20).optional(),
 });
+
+/** Body für PATCH /api/recipes/lists/:name (Liste umbenennen) */
+export const renameListSchema = z.object({ name: listName });
 
 const score = z.number().int().min(1).max(5);
 // Teilbewertung erlaubt: jede Achse wird einzeln angetippt.

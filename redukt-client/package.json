@@ -8,7 +8,7 @@
         "build": "tsc -b && vite build",
         "lint": "eslint .",
         "preview": "vite preview",
-        "test": "node src/utils/aisles.check.ts && node src/utils/cook.check.ts"
+        "test": "node src/utils/aisles.check.ts && node src/utils/cook.check.ts && node src/utils/filter.check.ts"
     },
     "dependencies": {
         "@dnd-kit/core": "^6.3.1",

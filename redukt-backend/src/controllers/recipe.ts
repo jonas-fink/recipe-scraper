@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { randomUUID } from 'node:crypto';
 import { unlink } from 'node:fs/promises';
 import {
     extractText,
@@ -35,8 +36,11 @@ export const extract: RequestHandler = async (req, res) => {
 
 /** POST /api/v1/recipes — vom User bestätigtes/editiertes Rezept speichern. */
 export const create: RequestHandler = async (req, res) => {
-    // ponytail: sourceUrl is the recipe identity — no two library copies of the same source
-    const { sourceUrl } = req.body as { sourceUrl: string };
+    // ponytail: sourceUrl is the recipe identity — no two library copies of the same source.
+    // Selbst erstellte Rezepte (ohne Link) bekommen eine eindeutige manual://-ID.
+    const sourceUrl =
+        (req.body as { sourceUrl?: string }).sourceUrl ??
+        `manual://${randomUUID()}`;
     if (await Recipe.exists({ userId: req.userId, sourceUrl })) {
         res.status(409).json({
             message: 'Rezept ist bereits in deiner Bibliothek',
@@ -45,6 +49,7 @@ export const create: RequestHandler = async (req, res) => {
     }
     const saved = await Recipe.create({
         ...req.body,
+        sourceUrl,
         userId: req.userId,
         status: 'saved',
     });
@@ -110,9 +115,10 @@ const withRating = (
     return { ...recipe, rating: summarize(ratings, userId) };
 };
 
+// Listen sind privat → nie in Community-Antworten.
 const findPublished = (id: unknown) =>
     Recipe.findOne({ _id: id, isPublished: true })
-        .select('+ratings')
+        .select('+ratings -lists')
         .populate('userId', 'name');
 
 /** GET /api/v1/recipes/community/:id — ein veröffentlichtes Rezept. */
@@ -202,6 +208,28 @@ export const update: RequestHandler = async (req, res) => {
     res.json({ data: updated });
 };
 
+/** PATCH /api/v1/recipes/lists/:name — eigene Liste umbenennen (Zusammenführen erlaubt). */
+export const renameList: RequestHandler = async (req, res) => {
+    const from = String(req.params.name);
+    const { name } = req.body as { name: string };
+    // Zwei Schritte, weil $addToSet und $pull nicht dasselbe Feld in einem Update treffen dürfen.
+    const filter = { userId: req.userId, lists: from };
+    const ids = await Recipe.find(filter).distinct('_id');
+    await Recipe.updateMany({ _id: { $in: ids } }, { $addToSet: { lists: name } });
+    if (name !== from)
+        await Recipe.updateMany({ _id: { $in: ids } }, { $pull: { lists: from } });
+    res.json({ data: { name, count: ids.length } });
+};
+
+/** DELETE /api/v1/recipes/lists/:name — eigene Liste auflösen (Rezepte bleiben). */
+export const deleteList: RequestHandler = async (req, res) => {
+    await Recipe.updateMany(
+        { userId: req.userId, lists: req.params.name },
+        { $pull: { lists: req.params.name } },
+    );
+    res.status(204).end();
+};
+
 /** DELETE /api/v1/recipes/:id — eigenes Rezept löschen. */
 export const remove: RequestHandler = async (req, res) => {
     const deleted = await Recipe.findOneAndDelete({
@@ -280,7 +308,7 @@ export const community: RequestHandler = async (_req, res) => {
     }
     const recipes = (
         await Recipe.find({ isPublished: true })
-            .select('+ratings')
+            .select('+ratings -lists')
             .populate('userId', 'name')
             .sort({ createdAt: -1 })
             // ponytail: feste Obergrenze statt Pagination; Cursor-Pagination, wenn die Community wächst.

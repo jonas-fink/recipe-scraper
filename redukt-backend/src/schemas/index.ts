@@ -6,6 +6,7 @@ export {
     saveRecipeSchema,
     updateRecipeSchema,
     rateSchema,
+    renameListSchema,
     CATEGORIES,
 } from './recipe.ts';
 export type { Recipe, Ingredient } from './recipe.ts';

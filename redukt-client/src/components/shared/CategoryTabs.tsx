@@ -4,11 +4,23 @@ import { categoryLabel, FOOD_CATEGORIES } from '../../api/recipes';
 type CategoryTabsProps = {
     value: string; // '' = alle
     onChange: (category: string) => void;
+    // [Wert, Label]; Standard: „Alle + FOOD_CATEGORIES“ (Community). Bibliothek: eigene Listen.
+    tabs?: (readonly [string, string])[];
+    label?: string;
 };
 
-// Unterstrich-Tabs „Alle + FOOD_CATEGORIES“ für Bibliothek und Community.
+const CATEGORY_TABS = ['', ...FOOD_CATEGORIES].map(
+    (c) => [c, c ? categoryLabel(c) : 'Alle'] as const,
+);
+
+// Unterstrich-Tabs für Bibliothek und Community.
 // Ein einziger Unterstrich gleitet zum aktiven Tab (translate + scale, kein Layout).
-const CategoryTabs = ({ value, onChange }: CategoryTabsProps) => {
+const CategoryTabs = ({
+    value,
+    onChange,
+    tabs = CATEGORY_TABS,
+    label = 'Kategorie',
+}: CategoryTabsProps) => {
     const list = useRef<HTMLDivElement>(null);
     const bar = useRef<HTMLSpanElement>(null);
 
@@ -30,16 +42,16 @@ const CategoryTabs = ({ value, onChange }: CategoryTabsProps) => {
         place();
         window.addEventListener('resize', place);
         return () => window.removeEventListener('resize', place);
-    }, [value]);
+    }, [value, tabs.length]);
 
     return (
         <div
             ref={list}
             role="tablist"
-            aria-label="Kategorie"
+            aria-label={label}
             className="relative flex w-full gap-5 overflow-x-auto border-b border-border"
         >
-            {['', ...FOOD_CATEGORIES].map((c) => (
+            {tabs.map(([c, text]) => (
                 <button
                     key={c}
                     role="tab"
@@ -51,7 +63,7 @@ const CategoryTabs = ({ value, onChange }: CategoryTabsProps) => {
                             : 'text-text-muted hover:text-text'
                     }`}
                 >
-                    {c ? categoryLabel(c) : 'Alle'}
+                    {text}
                 </button>
             ))}
             <span

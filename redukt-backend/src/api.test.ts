@@ -216,6 +216,7 @@ try {
     const card = listed.json.data.find((r: { _id: string }) => r._id === id);
     assert.equal(card.rating.taste, 5);
     assert.equal(card.ratings, undefined, 'Rohdaten bleiben intern');
+    assert.equal(card.lists, undefined, 'Listen bleiben privat');
     assert.equal(
         (await call(`/recipes/${id}`, { token: a.token })).json.data.ratings,
         undefined,
@@ -225,6 +226,47 @@ try {
         token: a.token,
         body: { isPublished: false },
     });
+
+    // --- Selbst erstellt (ohne Link): eigene manual://-ID, kein Duplikat-Konflikt
+    const { sourceUrl: _src, ...manual } = recipe;
+    const m1 = await call('/recipes', { method: 'POST', token: a.token, body: manual });
+    const m2 = await call('/recipes', { method: 'POST', token: a.token, body: manual });
+    assert.equal(m1.status, 201, JSON.stringify(m1.json));
+    assert.equal(m2.status, 201);
+    assert.match(m1.json.data.sourceUrl, /^manual:\/\//);
+    assert.notEqual(m1.json.data.sourceUrl, m2.json.data.sourceUrl);
+
+    // --- Eigene Listen: setzen, umbenennen (mergen), auflösen; fremde bleiben unberührt
+    const setLists = (rid: string, lists: string[]) =>
+        call(`/recipes/${rid}`, { method: 'PATCH', token: a.token, body: { lists } });
+    await setLists(id, ['Woche', 'Gäste']);
+    await setLists(m1.json.data._id, ['Woche']);
+    const listsOf = async (rid: string) =>
+        (await call(`/recipes/${rid}`, { token: a.token })).json.data.lists;
+    assert.equal(
+        (
+            await call(`/recipes/lists/${encodeURIComponent('Woche')}`, {
+                method: 'PATCH',
+                token: b.token,
+                body: { name: 'x' },
+            })
+        ).json.data.count,
+        0,
+        'fremde Listen',
+    );
+    await call('/recipes/lists/Woche', {
+        method: 'PATCH',
+        token: a.token,
+        body: { name: 'Gäste' },
+    });
+    assert.deepEqual(await listsOf(id), ['Gäste']);
+    assert.deepEqual(await listsOf(m1.json.data._id), ['Gäste']);
+    assert.equal(
+        (await call('/recipes/lists/G%C3%A4ste', { method: 'DELETE', token: a.token }))
+            .status,
+        204,
+    );
+    assert.deepEqual(await listsOf(id), []);
 
     // Upload auf fremdes Rezept: 404 vor jedem Cloudinary-Call
     const form = new FormData();
