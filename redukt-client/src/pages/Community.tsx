@@ -73,7 +73,7 @@ const Community = () => {
                                     <BrandGlyph className="size-10" />
                                 </div>
                             )}
-                            <span className="font-medium group-hover:text-primary">
+                            <span className="font-medium hyphens-auto group-hover:text-primary">
                                 {r.title}
                             </span>
                             <span className="label-mono truncate">
