@@ -14,6 +14,7 @@ const CommunityDetail = lazy(() => import('./pages/CommunityDetail'));
 const Cart = lazy(() => import('./pages/Cart'));
 const Planner = lazy(() => import('./pages/Planner'));
 const CookMode = lazy(() => import('./pages/CookMode'));
+const Settings = lazy(() => import('./pages/Settings'));
 const Impressum = lazy(() =>
     import('./pages/Legal').then((m) => ({ default: m.Impressum })),
 );
@@ -54,6 +55,7 @@ const App = () => {
                         <Route path="/library/:id" element={<RecipeDetail />} />
                         <Route path="/cart" element={<Cart />} />
                         <Route path="/planner" element={<Planner />} />
+                        <Route path="/einstellungen" element={<Settings />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
                 </Route>

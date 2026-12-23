@@ -241,7 +241,7 @@ docker run -d -p 3000:3000 --env-file redukt.env ghcr.io/jonas-fink/redukt:lates
 
 ### Connecting a chat model (MCP)
 
-`POST /api/v1/mcp` is an MCP server with the tools `list_recipes`, `get_recipe`, `create_recipe` and `update_recipe`, scoped to one user. Create a personal token (it is printed once; running it again replaces the old one):
+`POST /api/v1/mcp` is an MCP server with the tools `list_recipes`, `get_recipe`, `create_recipe` and `update_recipe`, scoped to one user. Create a personal token under **Einstellungen → Chat-Assistent** (asks for your password, shown once, replaces the old one, can be revoked). Admins can also create one from the command line:
 
 ```bash
 npm run mcp-token -- you@example.com                                  # local, in redukt-backend

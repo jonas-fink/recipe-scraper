@@ -41,6 +41,25 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
+/* Akzentfarben aus den Einstellungen (alle ≥ 9:1 auf bg). data-accent setzt index.html
+   vor dem ersten Paint; Lime ist der Standard aus @theme. */
+:root[data-accent='cyan'] {
+    --color-primary: #5ce6f2;
+    --color-primary-soft: #a3f0f7;
+}
+:root[data-accent='orange'] {
+    --color-primary: #ffb259;
+    --color-primary-soft: #ffd09a;
+}
+:root[data-accent='pink'] {
+    --color-primary: #ff9ccf;
+    --color-primary-soft: #ffc4e3;
+}
+:root[data-accent='violet'] {
+    --color-primary: #b9a6ff;
+    --color-primary-soft: #d6cbff;
+}
+
 @layer base {
     html {
         color-scheme: dark;

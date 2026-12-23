@@ -7,6 +7,13 @@
         <meta name="theme-color" content="#0e0f0c" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>Redukt</title>
+        <script>
+            // Akzentfarbe vor dem ersten Paint setzen (Einstellungen), sonst blitzt Lime auf.
+            try {
+                var accent = localStorage.getItem('accent');
+                if (accent) document.documentElement.dataset.accent = accent;
+            } catch (e) {}
+        </script>
         <meta
             name="description"
             content="Verwandle Reels, TikToks und Rezeptseiten in strukturierte Rezepte zum Planen, Einkaufen und Kochen."

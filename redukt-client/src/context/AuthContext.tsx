@@ -27,6 +27,7 @@ interface AuthContextValue {
     login: (input: LoginInput) => Promise<void>;
     signup: (input: SignupInput) => Promise<void>;
     logout: () => Promise<void>;
+    setUser: React.Dispatch<React.SetStateAction<AuthUser | null>>; // Einstellungen
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -115,7 +116,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }, [logout]);
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+        <AuthContext.Provider value={{ user, loading, login, signup, logout, setUser }}>
             {children}
         </AuthContext.Provider>
     );

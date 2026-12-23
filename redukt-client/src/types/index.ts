@@ -10,4 +10,5 @@ export interface AuthUser {
     name?: string;
     email: string;
     role: 'user' | 'admin';
+    hasMcpToken?: boolean; // nur von /auth/me
 }

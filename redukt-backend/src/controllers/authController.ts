@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { User, RefreshToken } from '#models';
+import { hashMcpToken, newMcpToken } from '../mcp.ts';
 import type {
     RegisterInput,
     LoginInput,
@@ -240,10 +241,31 @@ export const changePassword: RequestHandler<
 };
 
 export const me: RequestHandler = async (req, res) => {
-    const user = await User.findById(req.userId);
+    const user = await User.findById(req.userId).select('+mcpTokenHash');
     if (!user) {
         res.status(404).json({ message: 'Benutzer nicht gefunden' });
         return;
     }
-    res.json({ data: user });
+    res.json({ data: { ...user.toJSON(), hasMcpToken: !!user.mcpTokenHash } });
+};
+
+/** POST /api/v1/auth/mcp-token — neues MCP-Token (ersetzt das alte), nur einmal sichtbar.
+ *  Passwort nötig: das Token läuft nie ab, eine gestohlene Sitzung soll keins prägen können.
+ *  403 statt 401, damit der Client nicht in den Refresh-Retry läuft. */
+export const createMcpToken: RequestHandler = async (req, res) => {
+    const user = await User.findById(req.userId).select('+password');
+    if (!user || !(await user.comparePassword(req.body.currentPassword))) {
+        res.status(403).json({ message: 'Passwort ist falsch' });
+        return;
+    }
+    const token = newMcpToken();
+    user.mcpTokenHash = hashMcpToken(token);
+    await user.save();
+    res.status(201).json({ data: { token } });
+};
+
+/** DELETE /api/v1/auth/mcp-token — Token widerrufen. */
+export const revokeMcpToken: RequestHandler = async (req, res) => {
+    await User.updateOne({ _id: req.userId }, { $unset: { mcpTokenHash: 1 } });
+    res.status(204).end();
 };

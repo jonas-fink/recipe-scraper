@@ -43,8 +43,12 @@ UserSchema.methods.comparePassword = function (candidate: string) {
 
 const stripPassword = {
     virtuals: true,
-    transform: (_doc: unknown, ret: { password?: string }) => {
-        const { password, ...rest } = ret;
+    // Passwort- und Token-Hash verlassen den Server nie.
+    transform: (
+        _doc: unknown,
+        ret: { password?: string; mcpTokenHash?: string },
+    ) => {
+        const { password, mcpTokenHash, ...rest } = ret;
         return rest;
     },
 };

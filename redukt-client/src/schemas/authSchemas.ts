@@ -27,7 +27,12 @@ export const changePasswordSchema = z
         message: 'Passwörter stimmen nicht überein',
     });
 
+export const mcpTokenSchema = z.object({
+    currentPassword: z.string().min(1, 'Pflichtfeld'),
+});
+
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof signupSchema>;
 export type ChangeEmailFormData = z.infer<typeof changeEmailSchema>;
 export type ChangePasswordFormData = z.infer<typeof changePasswordSchema>;
+export type McpTokenFormData = z.infer<typeof mcpTokenSchema>;

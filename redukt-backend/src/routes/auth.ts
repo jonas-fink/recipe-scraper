@@ -7,6 +7,8 @@ import {
     me,
     changeEmail,
     changePassword,
+    createMcpToken,
+    revokeMcpToken,
 } from '#controllers';
 import {
     validateBody,
@@ -21,6 +23,7 @@ import {
     loginSchema,
     changeEmailSchema,
     changePasswordSchema,
+    mcpTokenSchema,
 } from '#schemas';
 
 const router = Router();
@@ -50,5 +53,14 @@ router.patch(
     validateBody(changePasswordSchema),
     changePassword,
 );
+// Persönliches Token für Chat-Clients (siehe src/mcp.ts).
+router.post(
+    '/mcp-token',
+    protect,
+    authRateLimiter,
+    validateBody(mcpTokenSchema),
+    createMcpToken,
+);
+router.delete('/mcp-token', protect, revokeMcpToken);
 
 export default router;
