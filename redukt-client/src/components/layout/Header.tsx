@@ -7,6 +7,7 @@ import {
     CalendarDays,
     Link as LinkIcon,
     LogOut,
+    Plus,
     ShoppingBasket,
     Users,
     X,
@@ -26,9 +27,13 @@ const TABS = [
 const PasteForm = ({
     open,
     onClose,
+    className,
+    fromBottom = false,
 }: {
     open: boolean;
     onClose: () => void;
+    className: string; // Position: wächst aus dem Button heraus (Desktop) bzw. über dem Dock (Mobil)
+    fromBottom?: boolean;
 }) => {
     const navigate = useNavigate();
     const [url, setUrl] = useState('');
@@ -42,6 +47,7 @@ const PasteForm = ({
     return (
         <form
             data-open={open}
+            data-from={fromBottom ? 'bottom' : undefined}
             inert={!open}
             onSubmit={(e) => {
                 e.preventDefault();
@@ -59,7 +65,7 @@ const PasteForm = ({
                 )?.focus();
                 onClose();
             }}
-            className="paste-pop absolute inset-y-0 right-full my-auto mr-2 flex h-11 w-[calc(100vw-7.75rem)] items-center gap-2 rounded-md border border-border-strong bg-bg py-1 pr-1 pl-3 focus-within:border-primary md:w-[min(34rem,calc(100vw-24rem))]"
+            className={`paste-pop flex h-11 items-center gap-2 rounded-md border border-border-strong bg-bg py-1 pr-1 pl-3 focus-within:border-primary ${className}`}
         >
             <LinkIcon
                 size={18}
@@ -123,7 +129,11 @@ const Header = () => {
         }`;
     const pasteToggle = (
         <div className="relative">
-            <PasteForm open={pasteOpen} onClose={close} />
+            <PasteForm
+                open={pasteOpen}
+                onClose={close}
+                className="absolute inset-y-0 right-full my-auto mr-2 w-[min(34rem,calc(100vw-24rem))]"
+            />
             <button
                 onClick={() => setPasteOpen((o) => !o)}
                 aria-expanded={pasteOpen}
@@ -132,7 +142,7 @@ const Header = () => {
                         ? 'Link-Feld schließen'
                         : 'Rezept per Link hinzufügen'
                 }
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary font-medium text-bg hover:bg-primary-soft md:w-auto md:px-3"
+                className="flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-3 font-medium text-bg hover:bg-primary-soft"
             >
                 <span className="grid">
                     <LinkIcon
@@ -142,12 +152,43 @@ const Header = () => {
                     />
                     <X size={20} aria-hidden className={swap(pasteOpen)} />
                 </span>
-                <span className="hidden md:inline">Rezept</span>
+                <span>Rezept</span>
             </button>
         </div>
     );
     // Was das Feld überdeckt, blendet aus und ist solange nicht bedienbar.
     const covered = `transition-opacity duration-150 ${pasteOpen ? 'opacity-0' : ''}`;
+
+    const dockTab = ({ to, label, Icon }: (typeof TABS)[number]) => (
+        <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+                `flex h-14 flex-col items-center justify-center gap-1 ${
+                    isActive ? 'text-primary' : 'text-text-muted'
+                }`
+            }
+        >
+            {({ isActive }) => (
+                <>
+                    <span
+                        className={`flex h-7 w-11 items-center justify-center rounded-full ${
+                            isActive ? 'bg-elevated' : ''
+                        }`}
+                    >
+                        <Icon size={20} strokeWidth={1.5} aria-hidden />
+                    </span>
+                    <span
+                        className={`label-mono text-[10px] tracking-normal ${
+                            isActive ? 'text-text' : ''
+                        }`}
+                    >
+                        {label}
+                    </span>
+                </>
+            )}
+        </NavLink>
+    );
 
     const logoutButton = (
         <button
@@ -206,53 +247,52 @@ const Header = () => {
 
                 {/* Mobil: schmale Topbar */}
                 <header className="flex h-14 items-center gap-1 border-b border-border bg-surface px-4 md:hidden">
-                    <div inert={pasteOpen} className={`flex-1 ${covered}`}>
-                        {brand}
-                    </div>
-                    {pasteToggle}
+                    <div className="flex-1">{brand}</div>
                     {logoutButton}
                 </header>
             </div>
 
-            {/* Mobil: Dock unten */}
-            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface px-3 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden">
-                <nav aria-label="Hauptnavigation" className="grid grid-cols-4">
-                    {TABS.map(({ to, label, Icon }) => (
-                        <NavLink
-                            key={to}
-                            to={to}
-                            className={({ isActive }) =>
-                                `flex h-14 flex-col items-center justify-center gap-1 ${
-                                    isActive
-                                        ? 'text-primary'
-                                        : 'text-text-muted'
-                                }`
+            {/* Mobil: schwebendes Dock, Rezept-Button erhöht in der Mitte */}
+            <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 md:hidden">
+                <nav
+                    aria-label="Hauptnavigation"
+                    className="relative grid grid-cols-5 rounded-full border border-border-strong bg-surface/90 px-1 shadow-lg shadow-black/50 backdrop-blur-md"
+                >
+                    {TABS.slice(0, 2).map(dockTab)}
+                    <div className="flex justify-center">
+                        <PasteForm
+                            open={pasteOpen}
+                            onClose={close}
+                            fromBottom
+                            className="absolute inset-x-0 bottom-full mb-6 h-12 shadow-lg shadow-black/50"
+                        />
+                        <button
+                            onClick={() => setPasteOpen((o) => !o)}
+                            aria-expanded={pasteOpen}
+                            aria-label={
+                                pasteOpen
+                                    ? 'Link-Feld schließen'
+                                    : 'Rezept per Link hinzufügen'
                             }
+                            className="-mt-6 flex size-15 cursor-pointer items-center justify-center rounded-full bg-primary text-bg shadow-lg shadow-primary/20 ring-4 ring-bg hover:bg-primary-soft"
                         >
-                            {({ isActive }) => (
-                                <>
-                                    <span
-                                        className={`flex h-7 w-12 items-center justify-center rounded-full ${
-                                            isActive ? 'bg-elevated' : ''
-                                        }`}
-                                    >
-                                        <Icon
-                                            size={20}
-                                            strokeWidth={1.5}
-                                            aria-hidden
-                                        />
-                                    </span>
-                                    <span
-                                        className={`label-mono text-[10px] tracking-normal ${
-                                            isActive ? 'text-text' : ''
-                                        }`}
-                                    >
-                                        {label}
-                                    </span>
-                                </>
-                            )}
-                        </NavLink>
-                    ))}
+                            <span className="grid">
+                                <Plus
+                                    size={28}
+                                    strokeWidth={2}
+                                    aria-hidden
+                                    className={swap(!pasteOpen)}
+                                />
+                                <X
+                                    size={26}
+                                    strokeWidth={2}
+                                    aria-hidden
+                                    className={swap(pasteOpen)}
+                                />
+                            </span>
+                        </button>
+                    </div>
+                    {TABS.slice(2).map(dockTab)}
                 </nav>
             </div>
         </>
